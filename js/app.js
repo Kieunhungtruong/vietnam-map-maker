@@ -894,7 +894,6 @@
     saveSettings();
     render();
     select("I" + ins.id);
-    if (!at) liftInset(ins);
     return ins;
   }
   function removeInset(id) {
@@ -1050,18 +1049,6 @@
     node.addEventListener("touchstart", onTouch, { passive: false });
     node.addEventListener("touchmove", onTouch, { passive: false });
     node.addEventListener("touchend", onTouch);
-  }
-  // the new frame starts exactly over the area it shows, then lifts and slides to its spot
-  function liftInset(ins) {
-    const el = svg.select(`.inset[data-key="I${ins.id}"]`);
-    if (el.empty() || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const G = insetGeom(ins), r0 = vRect(regionRect(ins.b));
-    const final = el.attr("transform");
-    svg.selectAll(".inset-conn, .sel-box").attr("opacity", 0);
-    el.raise().attr("transform", `translate(${r0.x},${r0.y}) scale(${r0.w / G.w})`)
-      .style("filter", "drop-shadow(0 8px 16px rgba(0,0,0,.45))")
-      .transition().delay(140).duration(560).ease(d3.easeCubicInOut).attr("transform", final)
-      .on("end", () => { el.attr("transform", final).style("filter", null); svg.selectAll(".inset-conn").attr("opacity", null); drawSelection(); });
   }
   function setDrawing(on, noRender) {
     S.drawing = on;

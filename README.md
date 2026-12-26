@@ -19,9 +19,9 @@ Công cụ miễn phí để vẽ **bản đồ tô màu theo tỉnh** (chorople
 Giao diện bố trí như một trình xem bản đồ: bản đồ ở giữa, hai thanh biểu tượng ở hai bên, bấm biểu tượng nào thì bảng tương ứng mở ra (bấm lại hoặc bấm × để đóng).
 
 - **Thanh bên trái (nội dung):** ⊕ Dữ liệu · ▣ Khung phóng to · T Tiêu đề, chú giải · ⤓ Xuất hình. Nút » ở dưới cùng hiện tên các biểu tượng.
-- **Thanh bên phải (trình bày):** 💧 Màu và phân lớp · Đường viền · Aa Nhãn.
+- **Thanh bên phải (trình bày):** Màu và phân lớp · Đường viền · Nhãn, và nút đổi nền sáng/tối ở cuối thanh.
 - **Thanh trên:** chọn **34 tỉnh / 63 tỉnh**, ngôn ngữ **VI / EN**, và nút **Tải hình xuống**.
-- **Góc dưới bên phải bản đồ:** phóng to, thu nhỏ, về toàn bộ (🏠), toàn màn hình. Cuộn chuột để phóng to, kéo nền để di chuyển, như bản đồ trên web: đường ranh và nhãn giữ nguyên độ dày và cỡ chữ, nhãn hiện đúng các tỉnh trong khung nhìn. **Hình tải về là đúng khung đang nhìn**; bấm 🏠 trước khi tải nếu muốn cả nước. Khi phóng to, bản đồ tự chuyển sang lớp ranh giới chi tiết (dựng từ 3.317 xã của HDX 2025) và hiện thêm **ranh giới xã**; tắt được ở mục Ranh giới.
+- **Góc dưới bên phải bản đồ:** phóng to, thu nhỏ, về toàn bộ (nút hình ngôi nhà), toàn màn hình. Cuộn chuột để phóng to, kéo nền để di chuyển, như bản đồ trên web: đường ranh và nhãn giữ nguyên độ dày và cỡ chữ, nhãn hiện đúng các tỉnh trong khung nhìn. **Hình tải về là đúng khung đang nhìn**; bấm nút ngôi nhà trước khi tải nếu muốn cả nước. Khi phóng to, bản đồ tự chuyển sang lớp ranh giới chi tiết (dựng từ 3.317 xã của HDX 2025) và hiện thêm **ranh giới xã**; tắt được ở mục Ranh giới.
 
 ### Bước 1. Chuẩn bị dữ liệu và tải lên
 
