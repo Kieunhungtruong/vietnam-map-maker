@@ -1356,7 +1356,8 @@
       if (S.set.note == null || S.set.note === oldDefault) { S.set.note = tm("noteDefault"); $("note").value = S.set.note; }
     }
     applyI18n(); saveSettings();
-    if (S.table) compute(); else render();
+    if (S.demo) demoData(); // demo column names and note follow the language
+    else if (S.table) compute(); else render();
   }
   function setLevel(lv) {
     if (!LAYERS[lv]) return;
