@@ -854,7 +854,7 @@
     if (ins.cap == null) return "";
     return ins.cap.startsWith("@") ? tm(ins.cap.slice(1)) : ins.cap;
   }
-  function addInset(b, cap) {
+  function addInset(b, cap, at) {
     const r = regionRect(b);
     // park it in open sea: east of the north coast for northern areas, between the
     // two archipelagos for southern ones; stack a little if that spot is taken
@@ -866,12 +866,15 @@
     const same = S.set.insets.filter((i) => ((i.b[1] + i.b[3]) / 2 < 15) === south).length;
     ins.x = Math.round(W - w - 40 - same * 24);
     ins.y = Math.round((south ? proj([110, 14.9])[1] : 140) + same * 30);
+    // drawn by hand: the frame sits exactly over the area, at the current scale, so it
+    // blends into the map; the user drags it aside and pulls its corner to enlarge it
+    if (at) { ins.w = Math.round(at.w * 10) / 10; ins.x = Math.round(at.x); ins.y = Math.round(at.y); }
     S.set.insets.push(ins);
     if (S.drawing) setDrawing(false, true);
     saveSettings();
     render();
     select("I" + ins.id);
-    liftInset(ins);
+    if (!at) liftInset(ins);
     return ins;
   }
   function removeInset(id) {
@@ -915,6 +918,18 @@
         .attr("stroke", st.outlineColor).attr("stroke-width", st.outlineWidth).attr("stroke-linejoin", "round");
       ig.append("rect").attr("width", G.w).attr("height", G.h).attr("fill", "none")
         .attr("stroke", st.insetColor).attr("stroke-width", 1.3);
+      const hdl = ig.append("g").attr("class", "inset-resize").attr("transform", `translate(${G.w},${G.h})`);
+      hdl.append("rect").attr("x", -11).attr("y", -11).attr("width", 11).attr("height", 11).attr("fill", "#fff").attr("stroke", "#007ac2").attr("stroke-width", 1);
+      hdl.append("path").attr("d", "M-8,-3L-3,-8M-5,-3L-3,-5").attr("stroke", "#007ac2").attr("stroke-width", 1).attr("fill", "none");
+      // measured against the whole svg: the frame is redrawn while the corner is pulled
+      hdl.call(d3.drag().container(svg.node()).on("start", (e) => { e.sourceEvent.stopPropagation(); hdl.datum({ p: [e.x, e.y], w0: G.w, s0: off(key, "*").s, ratio: G.w / G.h }); select(key, true); })
+        .on("drag", (e) => {
+          const d = hdl.datum();
+          const grow = Math.max(e.x - d.p[0], (e.y - d.p[1]) * d.ratio);
+          off(key, "*").s = Math.max(0.05, d.s0 * Math.max(30, d.w0 + grow) / d.w0);
+          scheduleRender();
+        })
+        .on("end", () => saveSettings()));
       const cap = insetCaption(ins);
       if (cap) {
         const cg = ig.append("g").attr("transform", `translate(0,${-st.labelSize * 0.55})`);
@@ -974,30 +989,47 @@
     let p0, sel;
     const inv = (p) => proj.invert(VIEW().invert(p));
     const km = (a, b2) => Math.round(d3.geoDistance(inv(a), inv(b2)) * 6371);
-    layerRect.call(d3.drag()
-      .on("start", (e) => { p0 = d3.pointer(e.sourceEvent, svg.node()); })
-      .on("drag", (e) => {
-        const p = d3.pointer(e.sourceEvent, svg.node());
-        const x = Math.max(0, Math.min(p0[0], p[0])), y = Math.max(0, Math.min(p0[1], p[1]));
-        const w = Math.min(W, Math.max(p0[0], p[0])) - x, h = Math.min(H, Math.max(p0[1], p[1])) - y;
-        sel = { x, y, w, h };
-        dim.attr("d", `${full}M${x},${y}h${w}v${h}h${-w}Z`);
-        box.attr("display", null).attr("x", x).attr("y", y).attr("width", w).attr("height", h);
-        handles.attr("display", null).selectAll("rect").each(function (_, i) {
-          d3.select(this).attr("x", x + (i % 2) * w - 3.5).attr("y", y + (i > 1 ? h : 0) - 3.5);
-        });
-        const label = `${km([x, y + h / 2], [x + w, y + h / 2])} × ${km([x + w / 2, y], [x + w / 2, y + h])} km`;
-        tagTx.text(label).attr("x", x + 7).attr("y", y - 9);
-        const tw = tagTx.node().getComputedTextLength();
-        tagBg.attr("x", x).attr("y", y - 24).attr("width", tw + 14).attr("height", 20);
-        sizeTag.attr("display", null).attr("transform", y < 30 ? `translate(0,${h + 30})` : null);
-      })
-      .on("end", () => {
-        if (!sel || sel.w < 8 || sel.h < 8) { sel = null; dim.attr("d", full); box.attr("display", "none"); handles.attr("display", "none"); sizeTag.attr("display", "none"); return; }
-        const nw = inv([sel.x, sel.y]);
-        const se = inv([sel.x + sel.w, sel.y + sel.h]);
-        addInset([nw[0], se[1], se[0], nw[1]], "");
-      }));
+    const update = (a, p) => {
+      const x = Math.max(0, Math.min(a[0], p[0])), y = Math.max(0, Math.min(a[1], p[1]));
+      const w = Math.min(W, Math.max(a[0], p[0])) - x, h = Math.min(H, Math.max(a[1], p[1])) - y;
+      sel = { x, y, w, h };
+      dim.attr("d", `${full}M${x},${y}h${w}v${h}h${-w}Z`);
+      box.attr("display", null).attr("x", x).attr("y", y).attr("width", w).attr("height", h);
+      handles.attr("display", null).selectAll("rect").each(function (_, i) {
+        d3.select(this).attr("x", x + (i % 2) * w - 3.5).attr("y", y + (i > 1 ? h : 0) - 3.5);
+      });
+      const label = `${km([x, y + h / 2], [x + w, y + h / 2])} × ${km([x + w / 2, y], [x + w / 2, y + h])} km`;
+      tagTx.text(label).attr("x", x + 7).attr("y", y - 9);
+      const tw = tagTx.node().getComputedTextLength();
+      tagBg.attr("x", x).attr("y", y - 24).attr("width", tw + 14).attr("height", 20);
+      sizeTag.attr("display", null).attr("transform", y < 30 ? `translate(0,${h + 30})` : null);
+    };
+    const finish = () => {
+      if (!sel || sel.w < 8 || sel.h < 8) { sel = null; dim.attr("d", full); box.attr("display", "none"); handles.attr("display", "none"); sizeTag.attr("display", "none"); return; }
+      const nw = inv([sel.x, sel.y]);
+      const se = inv([sel.x + sel.w, sel.y + sel.h]);
+      const at = sel; sel = null; p0 = null;
+      addInset([nw[0], se[1], se[0], nw[1]], "", at);
+    };
+    // one finger or the mouse: drag a corner to the opposite corner
+    let two = false;
+    layerRect.call(d3.drag().container(svg.node())
+      .filter((e) => !two && !e.button)
+      .on("start", (e) => { p0 = [e.x, e.y]; })
+      .on("drag", (e) => { if (!two && p0) update(p0, [e.x, e.y]); })
+      .on("end", () => { if (!two && p0) finish(); }));
+    // two fingers: the rectangle spans the two touch points
+    const node = layerRect.node();
+    const onTouch = (e) => {
+      if (e.touches.length === 2) {
+        e.preventDefault(); e.stopImmediatePropagation(); two = true;
+        const [a, b] = d3.pointers(e, svg.node());
+        update(a, b);
+      } else if (two && e.touches.length < 2) { two = false; finish(); }
+    };
+    node.addEventListener("touchstart", onTouch, { passive: false });
+    node.addEventListener("touchmove", onTouch, { passive: false });
+    node.addEventListener("touchend", onTouch);
   }
   // the new frame starts exactly over the area it shows, then lifts and slides to its spot
   function liftInset(ins) {
@@ -1016,6 +1048,7 @@
     $("drawHint").hidden = !on;
     $("map").classList.toggle("drawing", on);
     $("insetDraw").classList.toggle("on", on);
+    $("snipBtn").classList.toggle("on", on);
     if (on) select(null);
     if (!noRender) render();
   }
@@ -1155,6 +1188,7 @@
       const el = this;
       let start;
       d3.select(el).call(d3.drag()
+        .filter((e) => !e.button && !(e.target.closest && e.target.closest(".inset-resize")))
         .clickDistance(3)
         .on("start", (e) => {
           const m = /translate\(\s*([-\d.e]+)[,\s]+([-\d.e]+)\s*\)/.exec(el.getAttribute("transform"));
@@ -1204,7 +1238,7 @@
   // ---------------------------------------------------------------- export
   function exportSvgString(forRaster) {
     const node = svg.node().cloneNode(true);
-    node.querySelectorAll(".sel-box, .draw-layer, .draw-rect, .snip").forEach((n) => n.remove());
+    node.querySelectorAll(".sel-box, .draw-layer, .draw-rect, .snip, .inset-resize").forEach((n) => n.remove());
     let vb = [0, 0, W, H];
     if (S.set.crop && !zoomed()) {
       const bb = svg.select(".content").node().getBBox();
@@ -1481,6 +1515,7 @@
       .on("zoom", (e) => { S.view = e.transform; scheduleRender(); })
       .on("end", () => $("map").classList.remove("panning"));
     svg.call(zoomer).on("dblclick.zoom", null);
+    $("snipBtn").onclick = () => setDrawing(!S.drawing);
     $("zoomIn").onclick = () => svg.transition().duration(300).call(zoomer.scaleBy, 1.6);
     $("zoomOut").onclick = () => svg.transition().duration(300).call(zoomer.scaleBy, 1 / 1.6);
     $("zoomHome").onclick = () => svg.transition().duration(350).call(zoomer.transform, d3.zoomIdentity);

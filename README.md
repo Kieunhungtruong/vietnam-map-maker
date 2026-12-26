@@ -79,7 +79,7 @@ Công cụ **tự nhận cột tỉnh và cột giá trị**, rồi báo ngay s�
 
 <p align="center"><img src="docs/img/vi-07-inset-panel.png" width="32%" alt="Mục khung phóng to"> <img src="docs/img/vi-07-insets.png" width="62%" alt="Bản đồ 63 tỉnh với hai khung phóng to"></p>
 
-1. Bấm một **vùng có sẵn** (Đồng bằng sông Hồng, TP. Hồ Chí Minh và lân cận, Đồng bằng sông Cửu Long), hoặc bấm **Vẽ vùng trên bản đồ** và khoanh vùng như khi cắt màn hình: bản đồ tối lại, kéo chuột vẽ một hình chữ nhật (có hiện kích thước theo km), thả chuột thì vùng đó nhấc lên và trượt ra thành khung phóng to. Esc để huỷ.
+1. Bấm một **vùng có sẵn** (Đồng bằng sông Hồng, TP. Hồ Chí Minh và lân cận, Đồng bằng sông Cửu Long), hoặc bấm nút **phóng to một vùng** ở cụm nút góc phải bản đồ (hay **Vẽ vùng trên bản đồ** trong bảng) và khoanh vùng như khi cắt màn hình: bản đồ tối lại, kéo chuột (hoặc đặt hai ngón tay trên màn hình cảm ứng) vẽ một hình chữ nhật, có hiện kích thước theo km. Thả ra thì khung nằm ngay tại chỗ, liền với bản đồ; kéo khung sang một bên rồi kéo **góc dưới bên phải** để phóng to. Sau đó nút tự tắt, cuộn chuột lại phóng to bản đồ như thường. Esc để huỷ.
 2. **Kéo khung** (bấm vào chỗ trống trong khung) tới chỗ trống trên bản đồ. Chỉnh **Độ rộng** và **Tên khung** trong danh sách; nút **Xoá** để bỏ khung.
 3. Nhãn trong khung kéo, đổi cỡ, ẩn được như nhãn thường. Mặc định nhãn của vùng đó trên bản đồ chính được ẩn đi và có đường nối từ vùng tới khung; bỏ chọn nếu không cần.
 
@@ -223,7 +223,7 @@ Small, crowded areas (the Red River Delta, Ho Chi Minh City) can be enlarged in 
 
 <p align="center"><img src="docs/img/en-07-inset-panel.png" width="32%" alt="Zoom inset panel"> <img src="docs/img/en-07-insets.png" width="62%" alt="63-province map with two insets"></p>
 
-Pick a ready-made area, or press **Draw an area on the map** and select it like a screen snip: the map dims, you drag a rectangle (its size in km is shown), and on release the area lifts off and slides out as an inset (Esc cancels). Drag the frame by an empty spot to move it; set its width and title in the list. Labels inside it drag like any other. By default the main-map labels inside the area are hidden and a line joins the area to its frame. Insets are kept in every export format and remembered between visits.
+Pick a ready-made area, or press the **zoom inset** button among the map controls (or **Draw an area on the map** in the panel) and select it like a screen snip: the map dims, you drag a rectangle with the mouse or two fingers (its size in km is shown). On release the frame stays in place, flush with the map; drag it aside and pull its **bottom-right corner** to enlarge it. The button then switches off and the map zooms normally again (Esc cancels). Drag the frame by an empty spot to move it; set its width and title in the list. Labels inside it drag like any other. By default the main-map labels inside the area are hidden and a line joins the area to its frame. Insets are kept in every export format and remembered between visits.
 
 ### 3. Export
 

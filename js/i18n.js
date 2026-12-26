@@ -2,6 +2,7 @@
 window.VNMAP_I18N = {
   vi: {
     appTitle: "Vẽ bản đồ Việt Nam theo tỉnh",
+    snipBtn: "Phóng to một vùng: kéo chuột (hoặc đặt hai ngón tay) khoanh vùng, rồi kéo khung sang một bên",
     showCommunes: "Hiện ranh giới xã khi phóng to (dữ liệu HDX 2025, chi tiết hơn khi phóng)",
     valName: "Tên hiển thị của chỉ số (dùng cho chú giải)",
     layer2: "Lớp 2: vòng tròn tỉ lệ (tuỳ chọn)",
@@ -105,7 +106,7 @@ window.VNMAP_I18N = {
     resetAll: "Đặt lại vị trí tất cả nhãn",
     insetHelp: "Phóng to một vùng nhỏ (ví dụ đồng bằng sông Hồng) thành khung riêng ngay trên bản đồ. Kéo khung để di chuyển, kéo nhãn trong khung như bình thường; khung được giữ nguyên khi tải hình.",
     insetDraw: "Vẽ vùng trên bản đồ",
-    insetDrawing: "Kéo chuột trên bản đồ để khoanh vùng cần phóng to (Esc để huỷ)",
+    insetDrawing: "Kéo chuột hoặc đặt hai ngón tay để khoanh vùng cần phóng to, rồi kéo khung sang một bên, kéo góc để phóng to (Esc để huỷ)",
     insetPresets: "Vùng có sẵn:",
     pRRD: "Đồng bằng sông Hồng",
     pHCM: "TP. Hồ Chí Minh và lân cận",
@@ -156,6 +157,7 @@ window.VNMAP_I18N = {
   },
   en: {
     appTitle: "Vietnam province map maker",
+    snipBtn: "Zoom inset: drag (or place two fingers) around an area, then drag the frame aside",
     showCommunes: "Show commune boundaries when zoomed in (HDX 2025, more detail as you zoom)",
     valName: "Display name of the indicator (used in the legend)",
     layer2: "Layer 2: proportional circles (optional)",
@@ -259,7 +261,7 @@ window.VNMAP_I18N = {
     resetAll: "Reset all label positions",
     insetHelp: "Enlarge a small area (for example the Red River Delta) in its own frame on the map. Drag the frame to move it and drag labels inside it as usual; the frame is kept when you download.",
     insetDraw: "Draw an area on the map",
-    insetDrawing: "Drag on the map to outline the area to enlarge (Esc to cancel)",
+    insetDrawing: "Drag (or use two fingers) to outline an area, then drag the frame aside and pull its corner to enlarge (Esc to cancel)",
     insetPresets: "Ready-made areas:",
     pRRD: "Red River Delta",
     pHCM: "Ho Chi Minh City area",
