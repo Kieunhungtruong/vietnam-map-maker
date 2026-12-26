@@ -99,7 +99,7 @@ Bảng **Tiêu đề, chú giải** (thanh trái) dùng để thêm tiêu đề,
 | **PDF** (vector) | LaTeX/Overleaf, in ấn. Phóng to bao nhiêu cũng nét; font tiếng Việt được nhúng sẵn |
 | **SVG** (vector) | Sửa tiếp trong Illustrator, Inkscape, Figma |
 
-Nhập **chiều rộng theo cm** đúng cỡ hình trong bài (thường 8 cm cho một cột, 16 cm cho cả trang). Ô **Cắt sát nội dung** sẽ bỏ khoảng trắng thừa.
+Nhập **chiều rộng theo cm** đúng cỡ hình trong bài (thường 8 cm cho một cột, 16 cm cho cả trang). Hình tải về giữ nguyên khung nền như đang thấy trên màn hình (kéo rộng cửa sổ hoặc đóng bảng bên để có nền rộng hơn). Bật **Cắt sát nội dung** nếu muốn bỏ phần nền thừa quanh bản đồ.
 
 ---
 
@@ -231,7 +231,7 @@ Pick a ready-made area, or press the **zoom inset** button among the map control
 
 ![Export](docs/img/en-06-export.png)
 
-**PNG/JPG** at 150–1200 DPI, with the DPI written into the file so Word inserts it at the right size; **PDF** and **SVG** as vectors with the Vietnamese font embedded. Set the width in cm (8 cm single column, 16 cm full page). **Crop to content** removes empty margins.
+**PNG/JPG** at 150–1200 DPI, with the DPI written into the file so Word inserts it at the right size; **PDF** and **SVG** as vectors with the Vietnamese font embedded. Set the width in cm (8 cm single column, 16 cm full page). The download keeps the background frame you see on screen (widen the window or close a panel for a wider frame); tick **Crop to content** to trim it to the map.
 
 ### Boundaries
 

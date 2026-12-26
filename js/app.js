@@ -28,7 +28,7 @@
       borderColor: "#ffffff", borderWidth: 0.8, outlineColor: "#4d4d4d", outlineWidth: 0.9, showCommunes: true,
       mapLang: "vi", labelMode: "name", labelSize: 13, labelColor: "#1a1a1a", halo: true, decimals: 1, unit: "", leader: true,
       title: "", subtitle: "", legendTitle: "", note: null, showLegend: true, legendSize: 15, titleSize: 26,
-      fmt: "png", widthCm: 16, dpi: 300, bg: "white", crop: true, fileName: "vietnam-map",
+      fmt: "png", widthCm: 16, dpi: 300, bg: "white", tight: false, fileName: "vietnam-map",
       provKind: "auto", valType: "auto", dupMethod: "mean", crossMethod: "mean",
       offsets: {},
       theme: "light",
@@ -110,6 +110,15 @@
       outer: topojson.mesh(topo, obj, (a, b) => a === b),
       communes: topojson.mesh(topo, obj, (a, b) => a !== b && a.properties[key] === b.properties[key]),
     });
+  }
+  // the part of the svg's coordinate space that is visible in the map area: the drawing is
+  // W x H, but the map area is usually wider (or taller), and the background, the map and
+  // the download all fill that whole area
+  function visRect() {
+    const n = svg.node(), cw = n.clientWidth, ch = n.clientHeight;
+    if (!cw || !ch) return { x: 0, y: 0, w: W, h: H };
+    const k = Math.min(cw / W, ch / H), w = cw / k, h = ch / k;
+    return { x: (W - w) / 2, y: (H - h) / 2, w, h };
   }
   function setupProjection() {
     const ref = layer("34") || layer("63");
@@ -665,14 +674,15 @@
     if (!g) return;
     svg.selectAll("*").remove();
     const T = VIEW();
+    const VR0 = visRect();
     const [ptx, pty] = proj.translate();
-    vpath = d3.geoPath(d3.geoMercator().scale(proj.scale() * T.k).translate([ptx * T.k + T.x, pty * T.k + T.y]).clipExtent([[-2, -2], [W + 2, H + 2]]));
+    vpath = d3.geoPath(d3.geoMercator().scale(proj.scale() * T.k).translate([ptx * T.k + T.x, pty * T.k + T.y]).clipExtent([[VR0.x - 2, VR0.y - 2], [VR0.x + VR0.w + 2, VR0.y + VR0.h + 2]]));
     $("canvas").style.background = TH().bg;
     $("zoomLvl").hidden = T.k <= 1.001; $("zoomLvl").textContent = `${t("zoomLevel")} ×${T.k.toFixed(1)}`;
     $("viewNote").hidden = !zoomed();
     svg.attr("viewBox", `0 0 ${W} ${H}`).attr("font-family", "NotoSans, sans-serif");
     const defs = svg.append("defs");
-    svg.append("rect").attr("class", "bg").attr("width", W).attr("height", H).attr("fill", TH().bg);
+    svg.append("rect").attr("class", "bg").attr("x", VR0.x).attr("y", VR0.y).attr("width", VR0.w).attr("height", VR0.h).attr("fill", TH().bg);
     const scale = buildScale();
     S.scale = scale;
 
@@ -730,7 +740,7 @@
     const anchorsMain = g.fc.features.map((f) => {
       const a0 = anchorOf(S.level, f);
       const [ax, ay] = vA(a0);
-      if (ax < 0 || ay < 0 || ax > W || ay > H) return null;
+      if (ax < VR0.x || ay < VR0.y || ax > VR0.x + VR0.w || ay > VR0.y + VR0.h) return null;
       return { f, key: f.properties.code, ax, ay, hide: st.insetHideMain && !f.properties.island && inRegion(a0[0], a0[1]) };
     }).filter(Boolean);
     drawCircles(root, anchorsMain);
@@ -1249,11 +1259,12 @@
   function exportSvgString(forRaster) {
     const node = svg.node().cloneNode(true);
     node.querySelectorAll(".sel-box, .draw-layer, .draw-rect, .snip, .inset-resize").forEach((n) => n.remove());
-    let vb = [0, 0, W, H];
-    if (S.set.crop && !zoomed()) {
+    const V = visRect();
+    let vb = [V.x, V.y, V.w, V.h];
+    if (S.set.tight && !zoomed()) {
       const bb = svg.select(".content").node().getBBox();
       const pad = 14;
-      vb = [Math.max(0, bb.x - pad), Math.max(0, bb.y - pad), Math.min(W, bb.width + 2 * pad), Math.min(H, bb.height + 2 * pad)];
+      vb = [bb.x - pad, bb.y - pad, bb.width + 2 * pad, bb.height + 2 * pad];
     }
     node.setAttribute("viewBox", vb.join(" "));
     const bg = node.querySelector(".bg");
@@ -1276,8 +1287,9 @@
   function pxSize() {
     const wcm = +S.set.widthCm || 16;
     const dpi = +S.set.dpi || 300;
-    let vb = [0, 0, W, H];
-    if (S.set.crop && !zoomed() && !svg.select(".content").empty()) { const bb = svg.select(".content").node().getBBox(); vb = [0, 0, bb.width + 28, bb.height + 28]; }
+    const V = visRect();
+    let vb = [0, 0, V.w, V.h];
+    if (S.set.tight && !zoomed() && !svg.select(".content").empty()) { const bb = svg.select(".content").node().getBBox(); vb = [0, 0, bb.width + 28, bb.height + 28]; }
     const w = Math.round((wcm / 2.54) * dpi);
     return { w, h: Math.round((w * vb[3]) / vb[2]), wcm, hcm: (wcm * vb[3]) / vb[2] };
   }
@@ -1412,7 +1424,7 @@
     ["showLegend", "showLegend", "check"], ["legendSize", "legendSize", "num"], ["titleSize", "titleSize", "num"],
     ["sizeColor", "sizeColor"], ["sizeMax", "sizeMax", "num"],
     ["insetConnect", "insetConnect", "check"], ["insetHideMain", "insetHideMain", "check"], ["insetColor", "insetColor"],
-    ["widthCm", "widthCm", "num"], ["dpi", "dpi", "num"], ["bg", "bg"], ["crop", "crop", "check"], ["fileName", "fileName"],
+    ["widthCm", "widthCm", "num"], ["dpi", "dpi", "num"], ["bg", "bg"], ["crop", "tight", "check"], ["fileName", "fileName"],
   ];
   const DATA_BIND = [["provKind", "provKind"], ["valType", "valType"], ["dupMethod", "dupMethod"], ["crossMethod", "crossMethod"], ["sizeCross", "sizeCross"]];
   function wire() {
@@ -1518,6 +1530,7 @@
   // their size and the download shows exactly the current view
   let zoomer, raf = 0;
   const scheduleRender = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); }); };
+  new ResizeObserver(() => { if (proj && layer(S.level)) { scheduleRender(); updatePxInfo(); } }).observe(document.getElementById("mapWrap"));
   function setupZoom() {
     zoomer = d3.zoom().scaleExtent([1, 16]).extent([[0, 0], [W, H]]).translateExtent([[0, 0], [W, H]])
       .filter((e) => !S.drawing && e.type !== "dblclick" && (e.type === "wheel" || (!e.button && !(e.target.closest && e.target.closest(".movable")))))
