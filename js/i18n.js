@@ -2,6 +2,8 @@
 window.VNMAP_I18N = {
   vi: {
     appTitle: "Vẽ bản đồ Việt Nam theo tỉnh",
+    dpiCapped: "đã giảm DPI vì hình quá lớn cho trình duyệt; giảm chiều rộng cm để có DPI cao hơn",
+    dpiTooBig: "Hình quá lớn, hãy giảm chiều rộng hoặc DPI",
     tourBtn: "Hướng dẫn",
     tourNext: "Tiếp",
     tourPrev: "Trước",
@@ -157,7 +159,7 @@ window.VNMAP_I18N = {
     fileName: "Tên file",
     download: "Tải hình xuống",
     pxInfo: "Kích thước",
-    exportHint: "PNG 300–600 DPI hoặc PDF/SVG (vector) là đủ nét cho tạp chí. PDF và SVG giữ nguyên chữ để sửa tiếp.",
+    exportHint: "PNG/JPG mặc định 1200 DPI, mức nét nhất. PDF và SVG là vector nên phóng bao nhiêu cũng nét và giữ nguyên chữ để sửa tiếp.",
     matched: "Khớp",
     of: "trên",
     provinces: "tỉnh",
@@ -177,6 +179,8 @@ window.VNMAP_I18N = {
   },
   en: {
     appTitle: "Vietnam province map maker",
+    dpiCapped: "DPI lowered because the image is too large for the browser; a smaller width in cm allows more",
+    dpiTooBig: "The image is too large; lower the width or the DPI",
     tourBtn: "Guide",
     tourNext: "Next",
     tourPrev: "Back",
@@ -332,7 +336,7 @@ window.VNMAP_I18N = {
     fileName: "File name",
     download: "Download image",
     pxInfo: "Size",
-    exportHint: "PNG at 300–600 DPI, or vector PDF/SVG, is sharp enough for journals. PDF and SVG keep the text editable.",
+    exportHint: "PNG/JPG default to 1200 DPI, the sharpest setting. PDF and SVG are vectors: sharp at any size, with editable text.",
     matched: "Matched",
     of: "of",
     provinces: "provinces",

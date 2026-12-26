@@ -28,7 +28,7 @@
       borderColor: "#ffffff", borderWidth: 0.6, outlineColor: "#8c9196", outlineWidth: 0.7, showCommunes: true,
       mapLang: "vi", labelMode: "name", labelSize: 13, labelColor: "#f2f2f2", halo: true, decimals: 1, unit: "", leader: true,
       title: "", subtitle: "", legendTitle: "", note: null, showLegend: true, legendSize: 15, titleSize: 26,
-      fmt: "png", widthCm: 16, dpi: 300, bg: "white", tight: false, fileName: "vietnam-map",
+      fmt: "png", widthCm: 16, dpi: 1200, bg: "white", tight: false, fileName: "vietnam-map",
       provKind: "auto", valType: "auto", dupMethod: "mean", crossMethod: "mean",
       offsets: {},
       theme: "dark",
@@ -1277,13 +1277,19 @@
     const V = visRect();
     let vb = [0, 0, V.w, V.h];
     if (S.set.tight && !zoomed() && !svg.select(".content").empty()) { const bb = svg.select(".content").node().getBBox(); vb = [0, 0, bb.width + 28, bb.height + 28]; }
-    const w = Math.round((wcm / 2.54) * dpi);
-    return { w, h: Math.round((w * vb[3]) / vb[2]), wcm, hcm: (wcm * vb[3]) / vb[2] };
+    // browsers cannot draw arbitrarily large canvases: above about 120 million pixels or
+    // 16,384 px a side, lower the DPI just enough (the printed size in cm stays the same)
+    const hcm = (wcm * vb[3]) / vb[2];
+    const MAXA = 120e6, MAXS = 16384;
+    const fit = Math.floor(Math.min(MAXS / (Math.max(wcm, hcm) / 2.54), Math.sqrt(MAXA / ((wcm / 2.54) * (hcm / 2.54)))));
+    const eff = Math.min(dpi, fit);
+    const w = Math.round((wcm / 2.54) * eff);
+    return { w, h: Math.round((w * vb[3]) / vb[2]), wcm, hcm, dpi: eff, capped: eff < dpi };
   }
   function updatePxInfo() {
     const p = pxSize();
     const vec = S.set.fmt === "svg" || S.set.fmt === "pdf";
-    $("pxInfo").textContent = `${t("pxInfo")}: ${p.wcm} × ${p.hcm.toFixed(1)} cm` + (vec ? " (vector)" : ` · ${p.w} × ${p.h} px @ ${S.set.dpi} DPI`);
+    $("pxInfo").textContent = `${t("pxInfo")}: ${p.wcm} × ${p.hcm.toFixed(1)} cm` + (vec ? " (vector)" : ` · ${p.w} × ${p.h} px @ ${p.dpi} DPI` + (p.capped ? ` (${t("dpiCapped")})` : ""));
   }
   function saveBlob(blob, name) {
     const a = document.createElement("a");
@@ -1359,7 +1365,8 @@
         URL.revokeObjectURL(url);
         const mime = fmt === "jpg" ? "image/jpeg" : "image/png";
         let blob = await new Promise((res) => cv.toBlob(res, mime, 0.95));
-        blob = await withDpi(blob, +S.set.dpi, fmt);
+        if (!blob) throw new Error(t("dpiTooBig"));
+        blob = await withDpi(blob, p.dpi, fmt);
         saveBlob(blob, `${name}.${fmt}`);
       }
     } catch (e) {

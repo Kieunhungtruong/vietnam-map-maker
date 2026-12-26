@@ -96,7 +96,7 @@ Bảng **Tiêu đề, chú giải** (thanh trái) dùng để thêm tiêu đề,
 
 | Định dạng | Khi nào dùng |
 |---|---|
-| **PNG** 300 hoặc 600 DPI | Word, PowerPoint, nộp tạp chí. Thông tin DPI được ghi vào file nên Word chèn đúng kích thước |
+| **PNG** (mặc định 1200 DPI, mức nét nhất) | Word, PowerPoint, nộp tạp chí. Thông tin DPI được ghi vào file nên Word chèn đúng kích thước. Nếu hình quá lớn so với giới hạn của trình duyệt (khoảng 120 triệu điểm ảnh), DPI tự giảm vừa đủ và có ghi chú |
 | **JPG** | Khi nơi nhận chỉ chấp nhận JPG |
 | **PDF** (vector) | LaTeX/Overleaf, in ấn. Phóng to bao nhiêu cũng nét; font tiếng Việt được nhúng sẵn |
 | **SVG** (vector) | Sửa tiếp trong Illustrator, Inkscape, Figma |
@@ -233,7 +233,7 @@ Pick a ready-made area, or press the **zoom inset** button among the map control
 
 ![Export](docs/img/en-06-export.png)
 
-**PNG/JPG** at 150–1200 DPI, with the DPI written into the file so Word inserts it at the right size; **PDF** and **SVG** as vectors with the Vietnamese font embedded. Set the width in cm (8 cm single column, 16 cm full page). The download keeps the background frame you see on screen (widen the window or close a panel for a wider frame); tick **Crop to content** to trim it to the map.
+**PNG/JPG** at 150–1200 DPI (1200 by default; lowered automatically, with a note, if the image would exceed what the browser can draw), with the DPI written into the file so Word inserts it at the right size; **PDF** and **SVG** as vectors with the Vietnamese font embedded. Set the width in cm (8 cm single column, 16 cm full page). The download keeps the background frame you see on screen (widen the window or close a panel for a wider frame); tick **Crop to content** to trim it to the map.
 
 ### Boundaries
 
