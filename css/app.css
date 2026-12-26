@@ -4,7 +4,7 @@
   --ink: #151515; --ink2: #323232; --muted: #6a6a6a; --line: #dfdfdf; --field-line: #c9c9c9;
   --panel: #ffffff; --soft: #f3f3f3; --canvas: #ffffff;
   --rail-dark: #2b2b2b; --rail-dark-ink: #c4c4c4; --rail-dark-on: #474747;
-  --acc: #007ac2; --acc-hover: #00619b; --acc-soft: #e2f1fb; --on: #e0e0e0; --on-ink: #151515; --on-bar: #6a6a6a;
+  --acc: #3b3b3b; --acc-hover: #1f1f1f; --acc-soft: #ececec; --on: #e0e0e0; --on-ink: #151515; --on-bar: #6a6a6a;
   --ok: #35ac46; --warn: #b07a00; --bad: #d83020;
   --top: 48px; --rail: 48px; --panelw: 340px;
 }
@@ -156,7 +156,7 @@ select { appearance: none; -webkit-appearance: none; background: #fff url("data:
 #map .unit:hover { filter: brightness(0.93); }
 #map .movable { cursor: grab; }
 #map .movable:active { cursor: grabbing; }
-#map .sel-box { fill: none; stroke: #007ac2; stroke-width: 1.2; stroke-dasharray: 4 3; pointer-events: none; }
+#map .sel-box { fill: none; stroke: #4c4c4c; stroke-width: 1.2; stroke-dasharray: 4 3; pointer-events: none; }
 
 /* zoom insets */
 .presets { align-items: center; }
@@ -172,3 +172,16 @@ select { appearance: none; -webkit-appearance: none; background: #fff url("data:
 body.dark-map .attr { background: rgba(24,25,28,.88); border-top-color: #2f3033; color: #d6d6d6; }
 body.dark-map .attr .hint { color: #9a9a9a; }
 body.dark-map .zoomlvl { background: rgba(24,25,28,.88); color: #d6d6d6; }
+
+/* first-visit guide */
+.tour { position: fixed; inset: 0; z-index: 50; }
+.tour-hole { position: fixed; box-shadow: 0 0 0 200vmax rgba(10,11,13,.62); outline: 2px solid #fff; transition: left .25s ease-out, top .25s ease-out, width .25s ease-out, height .25s ease-out; pointer-events: none; }
+.tour-card { position: fixed; width: 300px; background: #fff; color: var(--ink2); border: 1px solid var(--line); box-shadow: 0 4px 16px rgba(0,0,0,.3); padding: 16px; transition: left .25s ease-out, top .25s ease-out; }
+.tour-card h3 { margin: 4px 0 8px; font-size: 16px; font-weight: 500; color: var(--ink); }
+.tour-card p { margin: 0; font-size: 14px; line-height: 1.5; }
+.tour-step { font-size: 12px; color: var(--muted); }
+.tour-actions { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
+.tour-actions span { flex: 1; }
+.tour-skip { border: 0; background: none; color: var(--muted); cursor: pointer; padding: 4px 0; font-size: 12px; text-decoration: underline; }
+.tour-prev:disabled { opacity: .4; cursor: default; }
+@media (prefers-reduced-motion: reduce) { .tour-hole, .tour-card { transition: none; } }

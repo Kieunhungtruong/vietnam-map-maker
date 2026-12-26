@@ -14,6 +14,8 @@ Công cụ miễn phí để vẽ **bản đồ tô màu theo tỉnh** (chorople
 
 ## Cách dùng nhanh (3 bước)
 
+Lần đầu mở, công cụ hiện **hướng dẫn từng bước** chỉ vào từng nút (bấm Tiếp, Trước, Bỏ qua hoặc Esc); xem lại bằng nút **?** ở thanh trái. Bản đồ mở sẵn với dữ liệu minh hoạ một chỉ số, nền tối, thang màu DkViolet; đổi sang nền sáng bằng nút mặt trời ở cuối thanh phải.
+
 ![Giao diện](docs/img/vi-01-overview.png)
 
 Giao diện bố trí như một trình xem bản đồ: bản đồ ở giữa, hai thanh biểu tượng ở hai bên, bấm biểu tượng nào thì bảng tương ứng mở ra (bấm lại hoặc bấm × để đóng).
@@ -189,7 +191,7 @@ A free, in-browser tool for **publication-quality choropleth maps of Vietnam's p
 
 ![Interface](docs/img/en-01-overview.png)
 
-The layout follows a map viewer: the map in the middle and a rail of icons on each side; each icon opens its panel (click again or × to close). **Left rail (content):** Data, Zoom insets, Titles and legend, Export. **Right rail (styling):** Colours and classes, Borders, Labels. The top bar switches **34 / 63 provinces**, **VI / EN** and has **Download**. The buttons at the bottom right zoom in and out, go home (whole country) and full screen. Scroll to zoom and drag to pan, as in a web map: lines and labels keep their size. **Downloads show exactly the current view**; press home first for the whole country. When zoomed in, the map switches to a detailed layer built from the 3,317 communes (HDX 2025) and shows **commune boundaries** (can be turned off under Borders).
+On the first visit a **step-by-step guide** points at each control (Next, Back, Skip or Esc); replay it with the **?** button on the left bar. The map opens with one demo indicator on a dark map with the DkViolet ramp; the sun button at the bottom of the right bar switches to a light map. The layout follows a map viewer: the map in the middle and a rail of icons on each side; each icon opens its panel (click again or × to close). **Left rail (content):** Data, Zoom insets, Titles and legend, Export. **Right rail (styling):** Colours and classes, Borders, Labels. The top bar switches **34 / 63 provinces**, **VI / EN** and has **Download**. The buttons at the bottom right zoom in and out, go home (whole country) and full screen. Scroll to zoom and drag to pan, as in a web map: lines and labels keep their size. **Downloads show exactly the current view**; press home first for the whole country. When zoomed in, the map switches to a detailed layer built from the 3,317 communes (HDX 2025) and shows **commune boundaries** (can be turned off under Borders).
 
 ### 1. Load your data
 

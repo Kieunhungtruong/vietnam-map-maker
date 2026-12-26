@@ -23,17 +23,17 @@
     sizeValues: new Map(),  // code -> value for the circle layer
     view: null,             // d3.zoomTransform of the map view (zoom and pan)
     set: {
-      palette: "Blues", reverse: false, fill: "color", method: "quantile", k: 5, custom: "",
-      noDataColor: "#e6e6e6", noDataHatch: true, islandsInherit: true,
-      borderColor: "#ffffff", borderWidth: 0.8, outlineColor: "#4d4d4d", outlineWidth: 0.9, showCommunes: true,
-      mapLang: "vi", labelMode: "name", labelSize: 13, labelColor: "#1a1a1a", halo: true, decimals: 1, unit: "", leader: true,
+      palette: "DkViolet", reverse: false, fill: "color", method: "quantile", k: 5, custom: "",
+      noDataColor: "#3a3d41", noDataHatch: false, islandsInherit: true,
+      borderColor: "#ffffff", borderWidth: 0.6, outlineColor: "#8c9196", outlineWidth: 0.7, showCommunes: true,
+      mapLang: "vi", labelMode: "name", labelSize: 13, labelColor: "#f2f2f2", halo: true, decimals: 1, unit: "", leader: true,
       title: "", subtitle: "", legendTitle: "", note: null, showLegend: true, legendSize: 15, titleSize: 26,
       fmt: "png", widthCm: 16, dpi: 300, bg: "white", tight: false, fileName: "vietnam-map",
       provKind: "auto", valType: "auto", dupMethod: "mean", crossMethod: "mean",
       offsets: {},
-      theme: "light",
+      theme: "dark",
       names: {}, sizeColor: "#4c4c4c", sizeMax: 24, sizeCross: "sum",
-      insets: [], insetConnect: true, insetHideMain: true, insetColor: "#333333",
+      insets: [], insetConnect: true, insetHideMain: true, insetColor: "#b8bec4",
     },
   };
   const t = (k) => (I18N[S.ui] && I18N[S.ui][k]) || I18N.vi[k] || k;
@@ -199,7 +199,7 @@
   };
   const THEME_DEFAULTS = {
     light: { palette: "Blues", noDataColor: "#e6e6e6", noDataHatch: true, borderColor: "#ffffff", borderWidth: 0.8, outlineColor: "#4d4d4d", outlineWidth: 0.9, labelColor: "#1a1a1a", insetColor: "#333333" },
-    dark: { palette: "DkLime", noDataColor: "#3a3d41", noDataHatch: false, borderColor: "#ffffff", borderWidth: 0.6, outlineColor: "#8c9196", outlineWidth: 0.7, labelColor: "#f2f2f2", insetColor: "#b8bec4" },
+    dark: { palette: "DkViolet", noDataColor: "#3a3d41", noDataHatch: false, borderColor: "#ffffff", borderWidth: 0.6, outlineColor: "#8c9196", outlineWidth: 0.7, labelColor: "#f2f2f2", insetColor: "#b8bec4" },
   };
   const TH = () => THEMES[S.set.theme] || THEMES.light;
   function palColors(id, k) {
@@ -645,7 +645,7 @@
       : ["Code", "Province", "Demo index (points)", "Demo population (thousand)"];
     setTable({ columns: cols, rows, name: t("demoNote") });
     S.demo = true;
-    $("valCol").value = 2; $("provCol").value = 1; $("sizeCol").value = 3;
+    $("valCol").value = 2; $("provCol").value = 1; $("sizeCol").value = "";
     syncNames();
     compute();
   }
@@ -938,8 +938,8 @@
       ig.append("rect").attr("width", G.w).attr("height", G.h).attr("fill", "none")
         .attr("stroke", st.insetColor).attr("stroke-width", 1.3);
       const hdl = ig.append("g").attr("class", "inset-resize").attr("transform", `translate(${G.w},${G.h})`);
-      hdl.append("rect").attr("x", -11).attr("y", -11).attr("width", 11).attr("height", 11).attr("fill", "#fff").attr("stroke", "#007ac2").attr("stroke-width", 1);
-      hdl.append("path").attr("d", "M-8,-3L-3,-8M-5,-3L-3,-5").attr("stroke", "#007ac2").attr("stroke-width", 1).attr("fill", "none");
+      hdl.append("rect").attr("x", -11).attr("y", -11).attr("width", 11).attr("height", 11).attr("fill", "#fff").attr("stroke", "#4c4c4c").attr("stroke-width", 1);
+      hdl.append("path").attr("d", "M-8,-3L-3,-8M-5,-3L-3,-5").attr("stroke", "#4c4c4c").attr("stroke-width", 1).attr("fill", "none");
       // measured against the whole svg: the frame is redrawn while the corner is pulled
       hdl.call(d3.drag().container(svg.node()).on("start", (e) => { e.sourceEvent.stopPropagation(); hdl.datum({ p: [e.x, e.y], w0: G.w, s0: off(key, "*").s, ratio: G.w / G.h }); select(key, true); })
         .on("drag", (e) => {
@@ -1578,6 +1578,94 @@
   }
 
   // ---------------------------------------------------------------- boot
+  // ---------------------------------------------------------------- first-visit tour
+  // a short walk through the controls: the target is cut out of a dim overlay and a card
+  // beside it says what it does; Esc or "Skip" ends it, the ? button on the left bar replays it
+  const TOUR = [
+    { sel: '.rbtn[data-tab="data"]', tab: "data", k: "tour1" },
+    { sel: "#drop", tab: "data", k: "tour2" },
+    { sel: "#provCol", tab: "data", k: "tour3", wide: "#valName" },
+    { sel: "#sizeCol", tab: "data", k: "tour4" },
+    { sel: "#levelSeg", k: "tour5" },
+    { sel: '.rbtn[data-tab="colors"]', tab: "colors", k: "tour6" },
+    { sel: "#map", k: "tour7", pad: -40 },
+    { sel: "#snipBtn", k: "tour8" },
+    { sel: "#zoomHome", k: "tour9", wide: "#zoomOut" },
+    { sel: "#theme", k: "tour10" },
+    { sel: "#quickDownload", k: "tour11" },
+  ];
+  let tourEl = null;
+  function endTour() {
+    if (!tourEl) return;
+    tourEl.remove(); tourEl = null;
+    document.removeEventListener("keydown", tourKey, true);
+    window.removeEventListener("resize", tourPlace);
+    try { localStorage.setItem(STORE + ":tour", "1"); } catch (e) { /* ignore */ }
+  }
+  function tourKey(e) {
+    if (e.key === "Escape") { e.stopPropagation(); endTour(); }
+    else if (e.key === "ArrowRight" || e.key === "Enter") tourGo(tourEl.i + 1);
+    else if (e.key === "ArrowLeft") tourGo(tourEl.i - 1);
+  }
+  function tourPlace() {
+    if (!tourEl) return;
+    const st = TOUR[tourEl.i];
+    const a = document.querySelector(st.sel);
+    if (!a || !a.getClientRects().length) return;
+    const r = a.getBoundingClientRect();
+    const b = st.wide && document.querySelector(st.wide) ? document.querySelector(st.wide).getBoundingClientRect() : r;
+    const pad = st.pad != null ? st.pad : 4;
+    const x0 = Math.min(r.left, b.left) - pad, y0 = Math.min(r.top, b.top) - pad;
+    const x1 = Math.max(r.right, b.right) + pad, y1 = Math.max(r.bottom, b.bottom) + pad;
+    const hole = tourEl.querySelector(".tour-hole");
+    Object.assign(hole.style, { left: x0 + "px", top: y0 + "px", width: x1 - x0 + "px", height: y1 - y0 + "px" });
+    const card = tourEl.querySelector(".tour-card");
+    const cw = card.offsetWidth, ch = card.offsetHeight, gap = 12, vw = innerWidth, vh = innerHeight;
+    // prefer the side with the most room: right, left, below, above, then inside
+    let x, y;
+    if (vw - x1 > cw + gap * 2) { x = x1 + gap; y = y0; }
+    else if (x0 > cw + gap * 2) { x = x0 - gap - cw; y = y0; }
+    else if (vh - y1 > ch + gap * 2) { x = x0; y = y1 + gap; }
+    else if (y0 > ch + gap * 2) { x = x0; y = y0 - gap - ch; }
+    else { x = (x0 + x1 - cw) / 2; y = (y0 + y1 - ch) / 2; }
+    card.style.left = Math.max(8, Math.min(vw - cw - 8, x)) + "px";
+    card.style.top = Math.max(8, Math.min(vh - ch - 8, y)) + "px";
+  }
+  function tourGo(i) {
+    if (!tourEl) return;
+    if (i >= TOUR.length) { endTour(); return; }
+    if (i < 0) return;
+    tourEl.i = i;
+    const st = TOUR[i];
+    if (st.tab && !isOpen(st.tab)) showTab(st.tab);
+    const target = document.querySelector(st.sel);
+    if (target && target.scrollIntoView) target.scrollIntoView({ block: "nearest" });
+    const [title, body] = t(st.k).split("|");
+    const card = tourEl.querySelector(".tour-card");
+    card.querySelector(".tour-step").textContent = `${i + 1} / ${TOUR.length}`;
+    card.querySelector("h3").textContent = title;
+    card.querySelector("p").textContent = body || "";
+    card.querySelector(".tour-prev").disabled = i === 0;
+    card.querySelector(".tour-next").textContent = i === TOUR.length - 1 ? t("tourDone") : t("tourNext");
+    requestAnimationFrame(tourPlace);
+  }
+  function startTour() {
+    endTour();
+    tourEl = document.createElement("div");
+    tourEl.className = "tour";
+    tourEl.innerHTML = `<div class="tour-hole"></div><div class="tour-card" role="dialog" aria-live="polite">
+      <div class="tour-step"></div><h3></h3><p></p>
+      <div class="tour-actions"><button type="button" class="tour-skip">${esc(t("tourSkip"))}</button><span></span>
+      <button type="button" class="ghost sm tour-prev">${esc(t("tourPrev"))}</button><button type="button" class="primary sm tour-next"></button></div></div>`;
+    document.body.appendChild(tourEl);
+    tourEl.querySelector(".tour-skip").onclick = endTour;
+    tourEl.querySelector(".tour-prev").onclick = () => tourGo(tourEl.i - 1);
+    tourEl.querySelector(".tour-next").onclick = () => tourGo(tourEl.i + 1);
+    document.addEventListener("keydown", tourKey, true);
+    window.addEventListener("resize", tourPlace);
+    tourGo(0);
+  }
+
   async function boot() {
     loadSettings();
     const q = new URLSearchParams(location.search);
@@ -1597,7 +1685,11 @@
     document.body.classList.toggle("dark-map", S.set.theme === "dark");
     $("openFull").href = location.pathname + "?lang=" + S.ui;
     setLevel(S.level);
-    if (q.get("demo") === "1") demoData();
+    if (q.get("demo") !== "0") demoData();
+    $("tourBtn").onclick = () => startTour();
+    let seen = false;
+    try { seen = localStorage.getItem(STORE + ":tour") === "1"; } catch (e) { /* ignore */ }
+    if (q.get("tour") === "1" || (!seen && !navigator.webdriver && q.get("tour") !== "0" && !document.body.classList.contains("embed"))) setTimeout(startTour, 600);
     // when embedded in a same-origin page with its own EN/VI switch, follow it
     try {
       const pd = window.parent !== window && window.parent.document;

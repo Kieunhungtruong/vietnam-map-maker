@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Vietnam Map Maker · Vẽ bản đồ Việt Nam theo tỉnh</title>
 <meta name="description" content="Free, in-browser tool to draw publication-quality choropleth maps of Vietnam's 34 (and 63) provinces from CSV, Excel, Stata or pasted data.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%230b6e99%22/%3E%3Cpath d=%22M6 2l3 1-1 3 2 3-1 4 2 2-4-1-1-3 1-3-2-3z%22 fill=%22%23fff%22/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%233b3b3b%22/%3E%3Cpath d=%22M6 2l3 1-1 3 2 3-1 4 2 2-4-1-1-3 1-3-2-3z%22 fill=%22%23fff%22/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
@@ -35,6 +35,7 @@
     <div class="rail-gap"></div>
     <a class="rbtn" id="openFull" href="./" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg><span data-i18n="openFull"></span></a>
     <a class="rbtn" href="https://github.com/Kieunhungtruong/vietnam-map-maker" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 7L3.5 12l5 5m7-10l5 5-5 5"/></svg><span data-i18n="github"></span></a>
+    <button type="button" class="rbtn" id="tourBtn" data-i18n-title="tourBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-.9.6-1.5 1.1-1.5 2.2M12 17v.01"/></svg><span data-i18n="tourBtn"></span></button>
     <button type="button" class="rbtn" id="railExpand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l6 6-6 6m6-12l6 6-6 6"/></svg><span data-i18n="railCollapse"></span></button>
   </nav>
   <aside class="side side-left" id="side-left" hidden>
