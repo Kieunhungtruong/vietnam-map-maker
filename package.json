@@ -5,6 +5,7 @@
   "scripts": {
     "build:34": "node scripts/build-geo.mjs --level 34 --input raw/hdx/vnm_admin1.shp --name-field adm1_name",
     "build:63": "node scripts/build-63.mjs && node scripts/build-geo.mjs --level 63 --input raw/build/old63.json --name-field __name --islands-from raw/hdx/vnm_admin1.shp --islands-name-field adm1_name --simplify 25%",
+    "build:detail": "node scripts/build-detail.mjs",
     "build:static": "node scripts/build-static.mjs"
   },
   "keywords": [],

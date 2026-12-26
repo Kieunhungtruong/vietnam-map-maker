@@ -21,7 +21,7 @@ Giao diện bố trí như một trình xem bản đồ: bản đồ ở giữa,
 - **Thanh bên trái (nội dung):** ⊕ Dữ liệu · ▣ Khung phóng to · T Tiêu đề, chú giải · ⤓ Xuất hình. Nút » ở dưới cùng hiện tên các biểu tượng.
 - **Thanh bên phải (trình bày):** 💧 Màu và phân lớp · Đường viền · Aa Nhãn.
 - **Thanh trên:** chọn **34 tỉnh / 63 tỉnh**, ngôn ngữ **VI / EN**, và nút **Tải hình xuống**.
-- **Góc dưới bên phải bản đồ:** phóng to, thu nhỏ, xem toàn bộ, toàn màn hình. Cuộn chuột cũng phóng to được. Phần này **chỉ để xem cho rõ**; hình tải về luôn là toàn bộ bản đồ.
+- **Góc dưới bên phải bản đồ:** phóng to, thu nhỏ, về toàn bộ (🏠), toàn màn hình. Cuộn chuột để phóng to, kéo nền để di chuyển, như bản đồ trên web: đường ranh và nhãn giữ nguyên độ dày và cỡ chữ, nhãn hiện đúng các tỉnh trong khung nhìn. **Hình tải về là đúng khung đang nhìn**; bấm 🏠 trước khi tải nếu muốn cả nước. Khi phóng to, bản đồ tự chuyển sang lớp ranh giới chi tiết (dựng từ 3.317 xã của HDX 2025) và hiện thêm **ranh giới xã**; tắt được ở mục Ranh giới.
 
 ### Bước 1. Chuẩn bị dữ liệu và tải lên
 
@@ -51,6 +51,8 @@ Công cụ **tự nhận cột tỉnh và cột giá trị**, rồi báo ngay s�
 - **Mã tỉnh** theo danh mục của Tổng cục Thống kê (GSO): `1`, `01`, `79`… Vì mã cũ và mã mới trùng nhau một phần (ví dụ 15 là Yên Bái trong hệ 63 tỉnh nhưng là Lào Cai trong hệ 34), hãy kiểm tra ô **Dữ liệu theo hệ** và đổi nếu công cụ đoán sai.
 - **Dữ liệu 63 tỉnh cũ, vẽ bản đồ 34 tỉnh:** công cụ tự gộp theo bảng chuyển đổi [`data/crosswalk_63_34.csv`](data/crosswalk_63_34.csv). Bạn chọn gộp bằng *trung bình, tổng, lớn nhất* hoặc *nhỏ nhất*. Với tỷ lệ (%), trung bình đơn giản **không** có trọng số dân số. Nếu cần chính xác, hãy tự tính lại theo 34 tỉnh rồi tải lên.
 - **Dữ liệu bảng (nhiều năm):** dùng **Lọc theo cột** để chọn một năm.
+- **Tên hiển thị của chỉ số:** chú giải và ô thông tin không dùng tên biến (`thu_nhap_bq`) mà dùng tên đọc được. Nếu file Stata có *variable label*, công cụ lấy nhãn đó; nếu không, dấu `_` được đổi thành khoảng trắng. Sửa lại trong ô **Tên hiển thị của chỉ số**.
+- **Hai chỉ số trên cùng một bản đồ:** mục **Lớp 2: vòng tròn tỉ lệ** chọn thêm một cột; tỉnh được tô màu theo chỉ số 1, vòng tròn có diện tích tỉ lệ với chỉ số 2 (ví dụ tô màu tỷ lệ hộ nghèo, vòng tròn số hộ). Lớp 2 có chú giải riêng, kéo đi đâu cũng được; đổi màu và cỡ vòng tròn lớn nhất ngay ở đó. Khi gộp 63 sang 34, lớp 2 mặc định cộng tổng.
 
 ### Bước 2. Chỉnh màu, nhãn, chữ
 
@@ -122,7 +124,7 @@ Các tham số URL: `lang=vi|en` (ngôn ngữ), `level=34|63` (bộ bản đồ)
 
 ## Tự dựng lại các lớp ranh giới
 
-Hai lớp đã có sẵn trong `geo/`, không cần chạy gì. Nếu muốn tự dựng lại (cần Node.js 18 trở lên):
+Các lớp đã có sẵn trong `geo/`, không cần chạy gì. Nếu muốn tự dựng lại (cần Node.js 18 trở lên):
 
 ```bash
 npm install
@@ -133,6 +135,8 @@ npm run build:34
 node scripts/build-63.mjs --ref raw/old63.shp --ref-name-field Name
 node scripts/build-geo.mjs --level 63 --input raw/build/old63.json --name-field __name \
      --islands-from raw/hdx/vnm_admin1.shp --islands-name-field adm1_name --simplify 25%
+# lớp chi tiết khi phóng to: các xã, gắn mã tỉnh 34 và 63 (cần chạy build-63 trước)
+npm run build:detail
 ```
 
 `build-63.mjs` in ra số xã khó gán (tỉnh cũ được chọn phủ dưới 80% diện tích xã) vào `raw/build/audit.json` để bạn kiểm tra.
@@ -157,6 +161,7 @@ js/dta.js             đọc file Stata .dta (113–119) ngay trong trình duy�
 js/i18n.js            chữ giao diện tiếng Việt / tiếng Anh
 geo/vn34.js           ranh giới 34 tỉnh (TopoJSON, sinh bởi scripts/build-geo.mjs)
 geo/vn63.js           ranh giới 63 tỉnh, dựng lại từ lớp xã (scripts/build-63.mjs)
+geo/vn-detail.js      các xã (HDX 2025) gắn mã tỉnh 34 và 63, chỉ tải khi phóng to (scripts/build-detail.mjs)
 data/                 danh mục 34 tỉnh, 63 tỉnh và bảng chuyển đổi 63 → 34
 scripts/              build ranh giới, danh mục tỉnh, font
 vendor/               d3, topojson-client, SheetJS, jsPDF, svg2pdf.js
@@ -183,7 +188,7 @@ A free, in-browser tool for **publication-quality choropleth maps of Vietnam's p
 
 ![Interface](docs/img/en-01-overview.png)
 
-The layout follows a map viewer: the map in the middle and a rail of icons on each side; each icon opens its panel (click again or × to close). **Left rail (content):** Data, Zoom insets, Titles and legend, Export. **Right rail (styling):** Colours and classes, Borders, Labels. The top bar switches **34 / 63 provinces**, **VI / EN** and has **Download**. The buttons at the bottom right zoom the preview (so does the mouse wheel); this is for viewing only, downloads always contain the whole map.
+The layout follows a map viewer: the map in the middle and a rail of icons on each side; each icon opens its panel (click again or × to close). **Left rail (content):** Data, Zoom insets, Titles and legend, Export. **Right rail (styling):** Colours and classes, Borders, Labels. The top bar switches **34 / 63 provinces**, **VI / EN** and has **Download**. The buttons at the bottom right zoom in and out, go home (whole country) and full screen. Scroll to zoom and drag to pan, as in a web map: lines and labels keep their size. **Downloads show exactly the current view**; press home first for the whole country. When zoomed in, the map switches to a detailed layer built from the 3,317 communes (HDX 2025) and shows **commune boundaries** (can be turned off under Borders).
 
 ### 1. Load your data
 
@@ -197,6 +202,8 @@ Pick a file type: **CSV/TXT**, **Excel**, **Stata .dta** (versions 8–18, value
 - GSO codes overlap between the old and new systems (15 is Yen Bai among the 63 but Lao Cai among the 34), so check **Data uses** if the guess is wrong.
 - **Data for the old 63 provinces** is combined into the 34 new ones with [`data/crosswalk_63_34.csv`](data/crosswalk_63_34.csv), by mean, sum, max or min. A plain mean of rates is **not** population-weighted.
 - **Panel data:** use **Filter by column** to pick one year.
+- **Indicator display name:** the legend and tooltip use a readable name, not the variable name. A Stata *variable label* is used when present; otherwise underscores become spaces. Edit it in **Display name of the indicator**.
+- **Two indicators on one map:** **Layer 2: proportional circles** adds a second column; provinces are coloured by indicator 1 and circles are sized (by area) by indicator 2, with a separate movable legend. When combining 63 into 34, layer 2 sums by default.
 
 ### 2. Style it
 

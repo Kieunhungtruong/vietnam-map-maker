@@ -123,6 +123,8 @@ const nameOf = new Map(P63.map((r) => [r[0], r[1]]));
 old63.features.forEach((f) => { f.properties = { __name: nameOf.get(f.properties.old) }; });
 mkdirSync("raw/build", { recursive: true });
 writeFileSync("raw/build/old63.json", JSON.stringify(old63));
+// commune -> old province, used by build-detail.mjs for the zoomed-in layer
+writeFileSync("raw/build/commune_old63.json", JSON.stringify(Object.fromEntries(assigned.map((f) => [f.properties.adm2_pcode, f.properties.old]))));
 
 // area check against the reconstructed geometry
 out = await run(`-i raw/build/old63.json -each "km2=this.area/1e6" -o format=json a.json`);

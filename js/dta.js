@@ -53,7 +53,7 @@
     return map;
   }
 
-  function finish(names, types, lblnames, rows, vlabels, useLabels) {
+  function finish(names, types, lblnames, rows, vlabels, useLabels, varlbls) {
     const labels = {};
     names.forEach((nm, j) => {
       const ln = lblnames[j];
@@ -66,7 +66,9 @@
         for (const r of rows) if (r[j] != null && map[r[j]] != null) r[j] = map[r[j]];
       });
     }
-    return { columns: names, rows, labels };
+    const varLabels = {};
+    names.forEach((nm, j) => { if (varlbls && varlbls[j]) varLabels[nm] = varlbls[j]; });
+    return { columns: names, rows, labels, varLabels };
   }
 
   // ---------- Stata 13+ (117, 118, 119) ----------
@@ -111,6 +113,12 @@
     p = map[6] + "<value_label_names>".length;
     const lblnames = [];
     for (let j = 0; j < K; j++) lblnames.push(cstr(u8, p + nameLen * j, nameLen, dec));
+
+    // variable labels (the readable names researchers give their variables)
+    const vlLen = release === 117 ? 81 : 321;
+    p = map[7] + "<variable_labels>".length;
+    const varlbls = [];
+    for (let j = 0; j < K; j++) varlbls.push(cstr(u8, p + vlLen * j, vlLen, dec));
 
     // strLs
     const strls = new Map();
@@ -170,7 +178,7 @@
       vlabels[nm] = readValueLabelTable(dv, u8, tbl, le, dec);
       p = tbl + len + "</lbl>".length;
     }
-    return finish(names, types, lblnames, rows, vlabels, useLabels);
+    return finish(names, types, lblnames, rows, vlabels, useLabels, varlbls);
   }
 
   // ---------- Stata 8-12 (113, 114, 115) ----------
@@ -201,7 +209,9 @@
     const lblnames = [];
     for (let j = 0; j < K; j++) lblnames.push(cstr(u8, p + 33 * j, 33, dec));
     p += 33 * K;
-    p += 81 * K; // variable labels
+    const varlbls = [];
+    for (let j = 0; j < K; j++) varlbls.push(cstr(u8, p + 81 * j, 81, dec));
+    p += 81 * K;
     // expansion fields
     for (;;) {
       const t = u8[p];
@@ -236,7 +246,7 @@
       vlabels[nm] = readValueLabelTable(dv, u8, tbl, le, dec);
       p = tbl + len;
     }
-    return finish(names, types, lblnames, rows, vlabels, useLabels);
+    return finish(names, types, lblnames, rows, vlabels, useLabels, varlbls);
   }
 
   window.readDta = readDta;

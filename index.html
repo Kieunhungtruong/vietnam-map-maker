@@ -29,7 +29,7 @@
 <main class="app" id="app">
   <nav class="rail rail-left" id="rail-left">
     <button type="button" class="rbtn" data-tab="data" title=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/><circle cx="12" cy="12" r="9.5"/></svg><span data-i18n="tabData"></span></button>
-    <button type="button" class="rbtn" data-tab="insets" title=""><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="1.5"/><rect x="12" y="12" width="7" height="7"/><path d="M5 9l4-4m0 0H6m3 0v3"/></svg><span data-i18n="tabInsets"></span></button>
+    <button type="button" class="rbtn" data-tab="insets" title=""><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18"/><rect x="12" y="12" width="7" height="7"/><path d="M5 9l4-4m0 0H6m3 0v3"/></svg><span data-i18n="tabInsets"></span></button>
     <button type="button" class="rbtn" data-tab="text" title=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6V4h14v2M12 4v16m-3 0h6"/></svg><span data-i18n="tabText"></span></button>
     <button type="button" class="rbtn" data-tab="export" title=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M4 19.5h16"/></svg><span data-i18n="tabExport"></span></button>
     <div class="rail-gap"></div>
@@ -76,6 +76,7 @@
               <option value="34" data-i18n="kindCode34"></option>
             </select></label>
           <label><span data-i18n="valCol">Cột giá trị</span><select id="valCol"></select></label>
+          <label class="full"><span data-i18n="valName">Tên hiển thị của chỉ số</span><input type="text" id="valName"></label>
           <label><span data-i18n="valType">Kiểu giá trị</span>
             <select id="valType">
               <option value="auto" data-i18n="typeAuto"></option>
@@ -96,6 +97,21 @@
             </select></label>
         </div>
         <div class="report" id="report"></div>
+        <div class="block">
+          <h3 data-i18n="layer2">Lớp 2: vòng tròn tỉ lệ (tuỳ chọn)</h3>
+          <p class="meta" data-i18n="layer2Help"></p>
+          <div class="grid2">
+            <label><span data-i18n="sizeCol">Cột cho cỡ vòng tròn</span><select id="sizeCol"></select></label>
+            <label><span data-i18n="crossMethod">Gộp 63 sang 34</span>
+              <select id="sizeCross">
+                <option value="sum" data-i18n="mSum"></option><option value="mean" data-i18n="mMean"></option>
+                <option value="max" data-i18n="mMax"></option><option value="min" data-i18n="mMin"></option>
+              </select></label>
+            <label class="full" id="sizeNameRow"><span data-i18n="valName">Tên hiển thị của chỉ số</span><input type="text" id="sizeName"></label>
+            <label id="sizeColorRow"><span data-i18n="sizeColor">Màu vòng tròn</span><input type="color" id="sizeColor" value="#4c4c4c"></label>
+            <label id="sizeMaxRow"><span data-i18n="sizeMax">Bán kính lớn nhất</span><input type="range" id="sizeMax" min="6" max="60" step="1" value="24"></label>
+          </div>
+        </div>
         <details class="mini"><summary data-i18n="preview">Xem trước</summary><div class="preview" id="preview"></div></details>
       </div>
       </div>
@@ -153,6 +169,7 @@
         <label class="full"><span data-i18n="fileName">Tên file</span><input type="text" id="fileName" value="vietnam-map"></label>
       </div>
       <p class="meta" id="pxInfo"></p>
+      <p class="report"><span class="warn" id="viewNote" data-i18n="viewExport" hidden></span></p>
       <button type="button" class="primary wide" id="downloadBtn" data-i18n="download">Tải hình xuống</button>
       <p class="meta" data-i18n="exportHint"></p>
       </div>
@@ -166,11 +183,16 @@
     <div class="tip" id="tip" hidden></div>
     <div class="draw-hint" id="drawHint" data-i18n="insetDrawing" hidden></div>
     <div class="mapctl">
+      <div class="grp">
       <button type="button" id="zoomFull" data-i18n-title="viewFull"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+      </div>
+      <div class="grp">
       <button type="button" id="zoomHome" data-i18n-title="viewHome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 9.5V20h12V9.5"/></svg></button>
       <button type="button" id="zoomIn" data-i18n-title="viewIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
       <button type="button" id="zoomOut" data-i18n-title="viewOut"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+      </div>
     </div>
+    <div class="zoomlvl" id="zoomLvl" hidden></div>
     <footer class="attr"><span class="status" id="status"></span><span class="hint" data-i18n="dragHint"></span></footer>
   </section>
   <aside class="side side-right" id="side-right" hidden>
@@ -209,6 +231,7 @@
         <label><span data-i18n="borderWidth"></span><input type="range" id="borderWidth" min="0" max="3" step="0.1" value="0.8"></label>
         <label><span data-i18n="outlineColor"></span><input type="color" id="outlineColor" value="#4d4d4d"></label>
         <label><span data-i18n="outlineWidth"></span><input type="range" id="outlineWidth" min="0" max="4" step="0.1" value="0.9"></label>
+        <label class="chk full"><input type="checkbox" id="showCommunes" checked><span data-i18n="showCommunes"></span></label>
       </div>
       </div>
     </section>

@@ -20,16 +20,19 @@
     demo: false,
     sel: null,
     drawing: false,
+    sizeValues: new Map(),  // code -> value for the circle layer
+    view: null,             // d3.zoomTransform of the map view (zoom and pan)
     set: {
       palette: "Blues", reverse: false, fill: "color", method: "quantile", k: 5, custom: "",
       noDataColor: "#e6e6e6", noDataHatch: true, islandsInherit: true,
-      borderColor: "#ffffff", borderWidth: 0.8, outlineColor: "#4d4d4d", outlineWidth: 0.9,
+      borderColor: "#ffffff", borderWidth: 0.8, outlineColor: "#4d4d4d", outlineWidth: 0.9, showCommunes: true,
       mapLang: "vi", labelMode: "name", labelSize: 13, labelColor: "#1a1a1a", halo: true, decimals: 1, unit: "", leader: true,
       title: "", subtitle: "", legendTitle: "", note: null, showLegend: true, legendSize: 15, titleSize: 26,
       fmt: "png", widthCm: 16, dpi: 300, bg: "white", crop: true, fileName: "vietnam-map",
       provKind: "auto", valType: "auto", dupMethod: "mean", crossMethod: "mean",
       offsets: {},
       theme: "light",
+      names: {}, sizeColor: "#4c4c4c", sizeMax: 24, sizeCross: "sum",
       insets: [], insetConnect: true, insetHideMain: true, insetColor: "#333333",
     },
   };
@@ -60,6 +63,11 @@
   // ---------------------------------------------------------------- geography
   const GEO = {};
   let proj, path, H;
+  let vpath; // path for the current view (zoom and pan applied)
+  const VIEW = () => S.view || d3.zoomIdentity;
+  const vA = (p) => VIEW().apply(p);
+  const vRect = (r) => { const T = VIEW(); return { x: r.x * T.k + T.x, y: r.y * T.k + T.y, w: r.w * T.k, h: r.h * T.k }; };
+  const zoomed = () => { const T = VIEW(); return T.k !== 1 || T.x !== 0 || T.y !== 0; };
   function layer(level) {
     if (GEO[level]) return GEO[level];
     const topo = LAYERS[level];
@@ -72,6 +80,36 @@
       outer: topojson.mesh(topo, obj, (a, b) => a === b),
     };
     return GEO[level];
+  }
+  // detailed geometry for zoomed-in views: every commune, merged into provinces here, so
+  // commune lines and province borders match exactly. Loaded on the first zoom-in.
+  const DETAIL_K = 1.8, COMMUNE_K = 2.5;
+  const DGEO = {};
+  let detailLoading = false;
+  function ensureDetail() {
+    if (window.VNMAP_DETAIL || detailLoading) return;
+    detailLoading = true;
+    const sc = document.createElement("script");
+    sc.src = "geo/vn-detail.js";
+    sc.onload = () => scheduleRender();
+    sc.onerror = () => { detailLoading = false; };
+    document.head.appendChild(sc);
+  }
+  function detailLayer(level) {
+    if (DGEO[level]) return DGEO[level];
+    const topo = window.VNMAP_DETAIL, base = layer(level);
+    if (!topo || !base) return null;
+    const obj = topo.objects.communes, key = level === "34" ? "a" : "b";
+    const groups = new Map();
+    for (const g of obj.geometries) { const c = g.properties[key]; if (!groups.has(c)) groups.set(c, []); groups.get(c).push(g); }
+    const features = base.fc.features.filter((f) => groups.has(f.properties.code))
+      .map((f) => ({ type: "Feature", properties: f.properties, geometry: topojson.merge(topo, groups.get(f.properties.code)) }));
+    return (DGEO[level] = {
+      fc: { type: "FeatureCollection", features },
+      inner: topojson.mesh(topo, obj, (a, b) => a !== b && a.properties[key] !== b.properties[key]),
+      outer: topojson.mesh(topo, obj, (a, b) => a === b),
+      communes: topojson.mesh(topo, obj, (a, b) => a !== b && a.properties[key] === b.properties[key]),
+    });
   }
   function setupProjection() {
     const ref = layer("34") || layer("63");
@@ -111,7 +149,7 @@
     },
     "63": { "HS": { dx: 0, dy: 34 }, "TS": { dx: 0, dy: 36 } },
   };
-  const isGlobalKey = (k) => ["title", "legend", "note"].includes(k) || /^I[a-z0-9]+$/.test(k);
+  const isGlobalKey = (k) => ["title", "legend", "legend2", "note"].includes(k) || /^I[a-z0-9]+$/.test(k);
   function off(key, scope) {
     const sc = scope || (isGlobalKey(key) ? "*" : S.level);
     const all = (S.set.offsets[sc] = S.set.offsets[sc] || {});
@@ -352,6 +390,7 @@
   function compute() {
     const R = $("report");
     S.values = new Map();
+    S.sizeValues = new Map();
     if (!S.table) { R.innerHTML = ""; render(); return; }
     const tb = S.table;
     const pc = +$("provCol").value, vc = +$("valCol").value, fc = $("filterCol").value;
@@ -401,7 +440,43 @@
     if (missing.length && missing.length < tbl.length) html += `<div>${t("missingProv")}: ${missing.slice(0, 20).join(", ")}${missing.length > 20 ? "…" : ""}</div>`;
     if (kind === "cat" && S.set.valType === "auto" && rawVals.length) html += `<div>${t("noNumeric")}</div>`;
     R.innerHTML = html;
+    const scol = $("sizeCol").value;
+    if (scol !== "") S.sizeValues = sizeValuesFor(rows, pc, +scol, sys);
     render();
+  }
+  // readable indicator names: what the user typed, else the Stata variable label, else the
+  // column name with underscores turned into spaces
+  const pretty = (c) => { const x = String(c).replace(/[_.]+/g, " ").replace(/\s+/g, " ").trim(); return x ? x[0].toUpperCase() + x.slice(1) : x; };
+  function dispName(i) {
+    if (!S.table || i == null || i === "" || isNaN(+i)) return "";
+    const c = S.table.columns[+i];
+    return S.set.names[c] || (S.table.varLabels && S.table.varLabels[c]) || pretty(c);
+  }
+  function syncNames() {
+    $("valName").value = dispName($("valCol").value);
+    const sc = $("sizeCol").value;
+    $("sizeName").value = sc === "" ? "" : dispName(sc);
+    ["sizeNameRow", "sizeColorRow", "sizeMaxRow"].forEach((id) => ($(id).hidden = sc === ""));
+    if (!S.set.legendTitle) $("legendTitle").placeholder = dispName($("valCol").value);
+  }
+  function sizeValuesFor(rows, pc, sc, sys) {
+    const groups = new Map();
+    for (const r of rows) {
+      const code = matchOne(r[pc], sys);
+      const v = parseNum(r[sc]);
+      if (!code || v == null) continue;
+      if (!groups.has(code)) groups.set(code, []);
+      groups.get(code).push(v);
+    }
+    const src = new Map([...groups].map(([c, a]) => [c, aggregate(a, S.set.dupMethod)]));
+    if (sys === S.level) return src;
+    const out = new Map();
+    if (sys === "63") {
+      const g2 = new Map();
+      for (const r of REF.P63) if (src.has(r[0])) { if (!g2.has(r[4])) g2.set(r[4], []); g2.get(r[4]).push(src.get(r[0])); }
+      for (const [c, a] of g2) out.set(c, aggregate(a, S.set.sizeCross));
+    } else for (const r of REF.P63) if (src.has(r[4])) out.set(r[0], src.get(r[4]));
+    return out;
   }
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -413,7 +488,8 @@
     const opt = (sel, list, withNone) => {
       sel.innerHTML = (withNone ? `<option value="">${t("none")}</option>` : "") + list.map((c, i) => `<option value="${i}">${esc(c)}</option>`).join("");
     };
-    opt($("provCol"), cols); opt($("valCol"), cols); opt($("filterCol"), cols, true);
+    opt($("provCol"), cols); opt($("valCol"), cols); opt($("filterCol"), cols, true); opt($("sizeCol"), cols, true);
+    $("sizeCol").value = "";
     // guess province column
     let best = 0, bs = -1;
     cols.forEach((c, i) => { const s = scoreProvCol(i); if (s > bs) { bs = s; best = i; } });
@@ -429,7 +505,7 @@
     $("valCol").value = Math.max(0, vbest);
     $("filterCol").value = "";
     $("filterValRow").hidden = true;
-    if (!S.set.legendTitle) $("legendTitle").placeholder = cols[vbest] || "";
+    syncNames();
     $("dataMeta").textContent = `${tb.name ? tb.name + " · " : ""}${tb.rows.length} ${t("rows")} × ${cols.length} ${t("cols")}`;
     renderPreview();
     compute();
@@ -499,7 +575,7 @@
         tb = sheetTable(first);
       } else if (type === "dta") {
         const r = window.readDta(await file.arrayBuffer(), $("dtaLabels").checked);
-        tb = { columns: r.columns, rows: r.rows };
+        tb = { columns: r.columns, rows: r.rows, varLabels: r.varLabels };
       } else if (type === "json") {
         const j = JSON.parse(await file.text());
         if (Array.isArray(j) && j.length && Array.isArray(j[0])) tb = { columns: j[0].map(String), rows: j.slice(1) };
@@ -542,12 +618,16 @@
     const rows = g.fc.features.filter((f) => !f.properties.island).map((f) => {
       const lat = d3.geoCentroid(f)[1];
       const v = 35 + (23.5 - lat) * 2.4 + (rnd() - 0.5) * 22;
-      return [f.properties.code, f.properties.vi, Math.round(v * 10) / 10];
+      const pop = (S.level === "34" ? 900 : 450) + rnd() * rnd() * (S.level === "34" ? 9000 : 4500);
+      return [f.properties.code, f.properties.vi, Math.round(v * 10) / 10, Math.round(pop)];
     });
-    const cols = S.ui === "vi" ? ["ma_tinh", "ten_tinh", "chi_so_minh_hoa"] : ["code", "province", "demo_index"];
+    const cols = S.ui === "vi"
+      ? ["Mã tỉnh", "Tỉnh", "Chỉ số minh hoạ (điểm)", "Dân số minh hoạ (nghìn người)"]
+      : ["Code", "Province", "Demo index (points)", "Demo population (thousand)"];
     setTable({ columns: cols, rows, name: t("demoNote") });
     S.demo = true;
-    $("valCol").value = 2; $("provCol").value = 1;
+    $("valCol").value = 2; $("provCol").value = 1; $("sizeCol").value = 3;
+    syncNames();
     compute();
   }
   function downloadTemplate() {
@@ -574,7 +654,13 @@
     const g = layer(S.level);
     if (!g) return;
     svg.selectAll("*").remove();
-    svg.style("aspect-ratio", `${W} / ${H}`).attr("viewBox", `0 0 ${W} ${H}`).attr("font-family", "NotoSans, sans-serif");
+    const T = VIEW();
+    const [ptx, pty] = proj.translate();
+    vpath = d3.geoPath(d3.geoMercator().scale(proj.scale() * T.k).translate([ptx * T.k + T.x, pty * T.k + T.y]).clipExtent([[-2, -2], [W + 2, H + 2]]));
+    $("canvas").style.background = TH().bg;
+    $("zoomLvl").hidden = T.k <= 1.001; $("zoomLvl").textContent = `${t("zoomLevel")} ×${T.k.toFixed(1)}`;
+    $("viewNote").hidden = !zoomed();
+    svg.attr("viewBox", `0 0 ${W} ${H}`).attr("font-family", "NotoSans, sans-serif");
     const defs = svg.append("defs");
     svg.append("rect").attr("class", "bg").attr("width", W).attr("height", H).attr("fill", TH().bg);
     const scale = buildScale();
@@ -597,17 +683,22 @@
     const noFill = st.noDataHatch ? "url(#nodata)" : st.noDataColor;
 
     const root = svg.append("g").attr("class", "content");
+    if (T.k >= DETAIL_K) ensureDetail();
+    const gd = (T.k >= DETAIL_K && detailLayer(S.level)) || g;
     const valueFor = (p) => (p.island ? (st.islandsInherit ? S.values.get(p.parent) : null) : S.values.get(p.code));
-    root.append("g").attr("class", "units").selectAll("path").data(g.fc.features).join("path")
-      .attr("class", "unit").attr("d", path)
+    root.append("g").attr("class", "units").selectAll("path").data(gd.fc.features).join("path")
+      .attr("class", "unit").attr("d", vpath)
       .attr("fill", (f) => { const v = valueFor(f.properties); return v == null ? noFill : scale.fill(v) || noFill; })
       .attr("stroke", (f) => (f.properties.island ? st.outlineColor : "none"))
       .attr("stroke-width", (f) => (f.properties.island ? Math.max(0.6, st.outlineWidth) : 0))
       .on("mousemove", (e, f) => showTip(e, f))
       .on("mouseleave", () => ($("tip").hidden = true));
-    if (+st.borderWidth > 0) root.append("path").attr("class", "borders").attr("d", path(g.inner)).attr("fill", "none")
-      .attr("stroke", st.borderColor).attr("stroke-opacity", TH().borderOpacity).attr("stroke-width", st.borderWidth).attr("stroke-linejoin", "round").attr("pointer-events", "none");
-    if (+st.outlineWidth > 0) root.append("path").attr("class", "outline").attr("d", path(g.outer)).attr("fill", "none")
+    if (gd.communes && st.showCommunes && T.k >= COMMUNE_K) root.append("path").attr("class", "communes").attr("d", vpath(gd.communes)).attr("fill", "none")
+      .attr("stroke", st.borderColor).attr("stroke-opacity", TH().borderOpacity * 0.6).attr("stroke-width", Math.max(0.25, st.borderWidth * 0.4)).attr("stroke-linejoin", "round").attr("pointer-events", "none");
+    const showC = gd.communes && st.showCommunes && T.k >= COMMUNE_K;
+    if (+st.borderWidth > 0) root.append("path").attr("class", "borders").attr("d", vpath(gd.inner)).attr("fill", "none")
+      .attr("stroke", st.borderColor).attr("stroke-opacity", TH().borderOpacity).attr("stroke-width", showC ? Math.max(1.6, st.borderWidth * 2) : st.borderWidth).attr("stroke-linejoin", "round").attr("pointer-events", "none");
+    if (+st.outlineWidth > 0) root.append("path").attr("class", "outline").attr("d", vpath(gd.outer)).attr("fill", "none")
       .attr("stroke", st.outlineColor).attr("stroke-width", st.outlineWidth).attr("stroke-linejoin", "round").attr("pointer-events", "none");
 
     // the archipelagos are tiny at country scale: mark every island with a dot
@@ -617,7 +708,8 @@
       const fillC = v == null ? st.noDataColor : (scale.fill(v) || st.noDataColor);
       const polys = f.geometry.type === "MultiPolygon" ? f.geometry.coordinates : [f.geometry.coordinates];
       for (const c of polys) {
-        const [x, y] = path.centroid({ type: "Polygon", coordinates: c });
+        const [x, y] = vpath.centroid({ type: "Polygon", coordinates: c });
+        if (!isFinite(x)) continue;
         dots.append("circle").attr("cx", x).attr("cy", y).attr("r", 2.2)
           .attr("fill", String(fillC).startsWith("url") ? "#999" : fillC).attr("stroke", st.outlineColor).attr("stroke-width", 0.6);
       }
@@ -625,11 +717,14 @@
     const visibleInsets = S.set.insets.filter((ins) => !off("I" + ins.id).h);
     const regions = visibleInsets.map((ins) => regionRect(ins.b));
     const inRegion = (x, y) => regions.some((r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h);
-    addLabels(root, g.fc.features.map((f) => {
-      const [ax, ay] = anchorOf(S.level, f);
-      if (st.insetHideMain && !f.properties.island && inRegion(ax, ay)) return null;
-      return { f, key: f.properties.code, ax, ay };
-    }).filter(Boolean));
+    const anchorsMain = g.fc.features.map((f) => {
+      const a0 = anchorOf(S.level, f);
+      const [ax, ay] = vA(a0);
+      if (ax < 0 || ay < 0 || ax > W || ay > H) return null;
+      return { f, key: f.properties.code, ax, ay, hide: st.insetHideMain && !f.properties.island && inRegion(a0[0], a0[1]) };
+    }).filter(Boolean);
+    drawCircles(root, anchorsMain);
+    addLabels(root, anchorsMain.filter((a) => !a.hide));
     drawInsets(root, g, valueFor, scale, noFill, visibleInsets);
     drawLeaders();
     drawConnectors();
@@ -645,6 +740,7 @@
 
     // legend
     if (st.showLegend && scale.kind !== "none") drawLegend(root, scale);
+    if (st.showLegend && S.sizeValues.size) drawSizeLegend(root);
 
     // note
     const note = st.note == null ? tm("noteDefault") : st.note;
@@ -688,6 +784,51 @@
         .attr("transform", `translate(${ax + o.dx},${ay + o.dy})`);
       textBlock(lg, lines, size, p.island ? TH().island : st.labelColor, "middle");
       lg.datum({ key, ax, ay, name: provName(p).join(" ") });
+    }
+  }
+
+  // ---------------------------------------------------------------- layer 2: proportional circles
+  function sizeScale() {
+    const vals = [...S.sizeValues.values()].filter((v) => v != null && v > 0);
+    if (!vals.length) return null;
+    return d3.scaleSqrt().domain([0, d3.max(vals)]).range([0, +S.set.sizeMax || 24]);
+  }
+  function drawCircles(container, items) {
+    const rs = sizeScale();
+    if (!rs) return;
+    const list = items.filter((a) => !a.f.properties.island).map((a) => ({ ...a, v: S.sizeValues.get(a.f.properties.code) }))
+      .filter((a) => a.v != null && a.v > 0).sort((a, b) => b.v - a.v);
+    const g = container.append("g").attr("class", "bubbles").attr("pointer-events", "none");
+    for (const a of list) g.append("circle").attr("cx", a.ax).attr("cy", a.ay).attr("r", rs(a.v))
+      .attr("fill", S.set.sizeColor).attr("fill-opacity", 0.55).attr("stroke", "#ffffff")
+      .attr("stroke-opacity", 0.95).attr("stroke-width", 1);
+  }
+  const niceRound = (v) => { if (v <= 0) return 0; const e = 10 ** Math.floor(Math.log10(v)); const m = v / e; return (m >= 5 ? 5 : m >= 2 ? 2 : 1) * e; };
+  function drawSizeLegend(root) {
+    const rs = sizeScale();
+    if (!rs) return;
+    const st = S.set;
+    const lo = off("legend2");
+    const sz = st.legendSize * lo.s;
+    const [lx, ly] = proj([102.25, 11.0]);
+    const lg = root.append("g").attr("class", "movable").attr("data-key", "legend2").datum({ key: "legend2", name: t("layer2") })
+      .attr("transform", `translate(${lx + lo.dx},${ly + lo.dy})`);
+    let y = 0;
+    const title = $("sizeName").value || dispName($("sizeCol").value);
+    if (title) wrap(title, sz * 1.05, 700, 260).forEach((s) => { lg.append("text").attr("y", y).attr("font-size", sz * 1.05).attr("font-weight", 700).attr("fill", TH().text).text(s); y += sz * 1.3; });
+    const mx = rs.domain()[1];
+    const vals = [...new Set([niceRound(mx), niceRound(mx / 4), niceRound(mx / 16)])].filter((v) => v > 0 && v <= mx * 1.0001);
+    const loc = st.mapLang === "vi" ? "vi-VN" : "en-US";
+    const fmtI = (v) => (Number.isInteger(v) ? new Intl.NumberFormat(loc).format(v) : fmtNum(v));
+    const k = lo.s || 1;
+    const R = rs(vals[0]) * k;
+    for (const v of vals) {
+      const r = rs(v) * k;
+      const rowH = Math.max(2 * r, sz * 1.2) + 6;
+      lg.append("circle").attr("cx", R).attr("cy", y + rowH / 2).attr("r", r)
+        .attr("fill", st.sizeColor).attr("fill-opacity", 0.55).attr("stroke", "#ffffff").attr("stroke-width", 1);
+      lg.append("text").attr("x", 2 * R + 10).attr("y", y + rowH / 2 + sz * 0.35).attr("font-size", sz).attr("fill", TH().legend).text(fmtI(v));
+      y += rowH;
     }
   }
 
@@ -753,12 +894,13 @@
       const p2 = d3.geoMercator().scale(proj.scale() * G.k).translate([(tx - G.r.x) * G.k, (ty - G.r.y) * G.k])
         .clipExtent([[0, 0], [G.w, G.h]]);
       const path2 = d3.geoPath(p2);
-      marks.append("rect").attr("x", G.r.x).attr("y", G.r.y).attr("width", G.r.w).attr("height", G.r.h)
+      const VR = vRect(G.r);
+      marks.append("rect").attr("x", VR.x).attr("y", VR.y).attr("width", VR.w).attr("height", VR.h)
         .attr("fill", "none").attr("stroke", st.insetColor).attr("stroke-width", 1.1);
       const key = "I" + ins.id;
       const ig = root.append("g").attr("class", "movable inset").attr("data-key", key)
         .attr("transform", `translate(${G.x},${G.y})`)
-        .datum({ key, name: insetCaption(ins) || t("insetN"), inset: ins.id, r: G.r, w: G.w, h: G.h });
+        .datum({ key, name: insetCaption(ins) || t("insetN"), inset: ins.id, r: VR, w: G.w, h: G.h });
       const cid = "inset-clip-" + ins.id;
       defs.append("clipPath").attr("id", cid).append("rect").attr("width", G.w).attr("height", G.h);
       ig.append("rect").attr("width", G.w).attr("height", G.h).attr("fill", TH().bg);
@@ -786,6 +928,7 @@
         if (ax < 0 || ay < 0 || ax > G.w || ay > G.h) continue;
         items.push({ f, key: ins.id + ":" + f.properties.code, ax, ay });
       }
+      drawCircles(ig, items);
       addLabels(ig, items);
     });
   }
@@ -825,11 +968,12 @@
     const handles = g.append("g").attr("display", "none");
     for (let i = 0; i < 4; i++) handles.append("rect").attr("width", 7).attr("height", 7).attr("fill", "#fff").attr("stroke", "#222").attr("stroke-width", 0.8);
     const sizeTag = g.append("g").attr("display", "none");
-    const tagBg = sizeTag.append("rect").attr("rx", 3).attr("fill", "rgba(8,10,14,.85)");
+    const tagBg = sizeTag.append("rect").attr("rx", 0).attr("fill", "rgba(8,10,14,.85)");
     const tagTx = sizeTag.append("text").attr("fill", "#fff").attr("font-size", 12).attr("font-weight", 600);
     const layerRect = svg.append("rect").attr("class", "draw-layer").attr("width", W).attr("height", H).attr("fill", "transparent");
     let p0, sel;
-    const km = (a, b2) => Math.round(d3.geoDistance(proj.invert(a), proj.invert(b2)) * 6371);
+    const inv = (p) => proj.invert(VIEW().invert(p));
+    const km = (a, b2) => Math.round(d3.geoDistance(inv(a), inv(b2)) * 6371);
     layerRect.call(d3.drag()
       .on("start", (e) => { p0 = d3.pointer(e.sourceEvent, svg.node()); })
       .on("drag", (e) => {
@@ -850,8 +994,8 @@
       })
       .on("end", () => {
         if (!sel || sel.w < 8 || sel.h < 8) { sel = null; dim.attr("d", full); box.attr("display", "none"); handles.attr("display", "none"); sizeTag.attr("display", "none"); return; }
-        const nw = proj.invert([sel.x, sel.y]);
-        const se = proj.invert([sel.x + sel.w, sel.y + sel.h]);
+        const nw = inv([sel.x, sel.y]);
+        const se = inv([sel.x + sel.w, sel.y + sel.h]);
         addInset([nw[0], se[1], se[0], nw[1]], "");
       }));
   }
@@ -859,7 +1003,7 @@
   function liftInset(ins) {
     const el = svg.select(`.inset[data-key="I${ins.id}"]`);
     if (el.empty() || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const G = insetGeom(ins), r0 = regionRect(ins.b);
+    const G = insetGeom(ins), r0 = vRect(regionRect(ins.b));
     const final = el.attr("transform");
     svg.selectAll(".inset-conn, .sel-box").attr("opacity", 0);
     el.raise().attr("transform", `translate(${r0.x},${r0.y}) scale(${r0.w / G.w})`)
@@ -941,7 +1085,7 @@
     const lg = root.append("g").attr("class", "movable").attr("data-key", "legend").datum({ key: "legend", name: t("legendTitle") })
       .attr("transform", `translate(${lx + lo.dx},${ly + lo.dy})`);
     let y = 0;
-    const title = st.legendTitle || (S.table ? S.table.columns[+$("valCol").value] : "") || "";
+    const title = st.legendTitle || $("valName").value || dispName($("valCol").value) || "";
     if (title) {
       const tl = wrap(title, sz * 1.05, 700, 260);
       tl.forEach((s) => { lg.append("text").attr("y", y).attr("font-size", sz * 1.05).attr("font-weight", 700).attr("fill", TH().text).text(s); y += sz * 1.3; });
@@ -992,12 +1136,16 @@
   function showTip(e, f) {
     const p = f.properties;
     const v = p.island ? null : S.values.get(p.code);
+    const sv = p.island ? null : S.sizeValues.get(p.code);
     const tip = $("tip");
     const rect = $("canvas").getBoundingClientRect();
     tip.hidden = false;
     tip.style.left = e.clientX - rect.left + "px";
     tip.style.top = e.clientY - rect.top + "px";
-    tip.textContent = provName(p).join(" ") + (v != null ? ": " + fmtVal(v) : "");
+    let html = `<b>${esc(provName(p).join(" "))}</b>`;
+    if (v != null) html += `<br>${esc($("valName").value || t("valCol"))}: ${esc(fmtVal(v))}`;
+    if (sv != null) html += `<br>${esc($("sizeName").value)}: ${esc(fmtNum(sv))}`;
+    tip.innerHTML = html;
   }
 
   // ---------------------------------------------------------------- drag + select
@@ -1058,7 +1206,7 @@
     const node = svg.node().cloneNode(true);
     node.querySelectorAll(".sel-box, .draw-layer, .draw-rect, .snip").forEach((n) => n.remove());
     let vb = [0, 0, W, H];
-    if (S.set.crop) {
+    if (S.set.crop && !zoomed()) {
       const bb = svg.select(".content").node().getBBox();
       const pad = 14;
       vb = [Math.max(0, bb.x - pad), Math.max(0, bb.y - pad), Math.min(W, bb.width + 2 * pad), Math.min(H, bb.height + 2 * pad)];
@@ -1085,7 +1233,7 @@
     const wcm = +S.set.widthCm || 16;
     const dpi = +S.set.dpi || 300;
     let vb = [0, 0, W, H];
-    if (S.set.crop && !svg.select(".content").empty()) { const bb = svg.select(".content").node().getBBox(); vb = [0, 0, bb.width + 28, bb.height + 28]; }
+    if (S.set.crop && !zoomed() && !svg.select(".content").empty()) { const bb = svg.select(".content").node().getBBox(); vb = [0, 0, bb.width + 28, bb.height + 28]; }
     const w = Math.round((wcm / 2.54) * dpi);
     return { w, h: Math.round((w * vb[3]) / vb[2]), wcm, hcm: (wcm * vb[3]) / vb[2] };
   }
@@ -1213,15 +1361,16 @@
   const BIND = [
     ["reverse", "reverse", "check"], ["fillStyle", "fill"], ["method", "method"], ["k", "k", "num"], ["custom", "custom"],
     ["noDataColor", "noDataColor"], ["noDataHatch", "noDataHatch", "check"], ["islandsInherit", "islandsInherit", "check"],
-    ["borderColor", "borderColor"], ["borderWidth", "borderWidth", "num"], ["outlineColor", "outlineColor"], ["outlineWidth", "outlineWidth", "num"],
+    ["showCommunes", "showCommunes", "check"], ["borderColor", "borderColor"], ["borderWidth", "borderWidth", "num"], ["outlineColor", "outlineColor"], ["outlineWidth", "outlineWidth", "num"],
     ["mapLang", "mapLang"], ["labelMode", "labelMode"], ["labelSize", "labelSize", "num"], ["labelColor", "labelColor"],
     ["decimals", "decimals", "num"], ["unit", "unit"], ["halo", "halo", "check"], ["leader", "leader", "check"],
     ["title", "title"], ["subtitle", "subtitle"], ["legendTitle", "legendTitle"], ["note", "note"],
     ["showLegend", "showLegend", "check"], ["legendSize", "legendSize", "num"], ["titleSize", "titleSize", "num"],
+    ["sizeColor", "sizeColor"], ["sizeMax", "sizeMax", "num"],
     ["insetConnect", "insetConnect", "check"], ["insetHideMain", "insetHideMain", "check"], ["insetColor", "insetColor"],
     ["widthCm", "widthCm", "num"], ["dpi", "dpi", "num"], ["bg", "bg"], ["crop", "crop", "check"], ["fileName", "fileName"],
   ];
-  const DATA_BIND = [["provKind", "provKind"], ["valType", "valType"], ["dupMethod", "dupMethod"], ["crossMethod", "crossMethod"]];
+  const DATA_BIND = [["provKind", "provKind"], ["valType", "valType"], ["dupMethod", "dupMethod"], ["crossMethod", "crossMethod"], ["sizeCross", "sizeCross"]];
   function wire() {
     for (const [id, key, kind] of [...BIND, ...DATA_BIND]) {
       const el = $(id);
@@ -1256,9 +1405,16 @@
     $("tplBtn").onclick = downloadTemplate;
     $("demoBtn").onclick = demoData;
     $("sheetSel").onchange = (e) => setTable(sheetTable(e.target.value));
-    ["provCol", "valCol", "filterVal"].forEach((id) => $(id).addEventListener("change", () => {
-      if (id === "valCol" && !S.set.legendTitle) $("legendTitle").placeholder = S.table.columns[+$("valCol").value] || "";
+    ["provCol", "valCol", "filterVal", "sizeCol"].forEach((id) => $(id).addEventListener("change", () => {
+      syncNames();
       compute();
+    }));
+    [["valName", "valCol"], ["sizeName", "sizeCol"]].forEach(([inp, sel]) => $(inp).addEventListener("input", () => {
+      const c = S.table && S.table.columns[+$(sel).value];
+      if (c == null) return;
+      S.set.names[c] = $(inp).value;
+      if (inp === "valName" && !S.set.legendTitle) $("legendTitle").placeholder = $(inp).value;
+      saveSettings(); render();
     }));
     $("filterCol").addEventListener("change", () => { fillFilterValues(); compute(); });
     $("selScale").addEventListener("input", (e) => { if (!S.sel) return; off(S.sel, keyScope(S.sel)).s = +e.target.value; saveSettings(); render(); });
@@ -1314,21 +1470,20 @@
     document.querySelectorAll(".rbtn[data-tab]").forEach((b) => b.classList.toggle("on", isOpen(b.dataset.tab)));
   }
 
-  // view-only zoom and pan of the preview (exports always use the whole map)
-  let zoomer;
+  // map zoom and pan like a web map: the map is re-projected, so lines and labels keep
+  // their size and the download shows exactly the current view
+  let zoomer, raf = 0;
+  const scheduleRender = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); }); };
   function setupZoom() {
-    const wrap = d3.select("#mapWrap");
-    zoomer = d3.zoom().scaleExtent([1, 10])
-      .filter((e) => !S.drawing && !e.target.closest(".movable") && (e.type === "wheel" || e.type === "dblclick" || (!e.button && !e.ctrlKey)))
-      .on("zoom", (e) => {
-        const tr = e.transform;
-        $("zoomer").style.transform = tr.k === 1 && !tr.x && !tr.y ? "" : `translate(${tr.x}px,${tr.y}px) scale(${tr.k})`;
-        $("mapWrap").style.cursor = tr.k > 1 ? "grab" : "default";
-      });
-    wrap.call(zoomer).on("dblclick.zoom", null);
-    $("zoomIn").onclick = () => wrap.transition().duration(250).call(zoomer.scaleBy, 1.6);
-    $("zoomOut").onclick = () => wrap.transition().duration(250).call(zoomer.scaleBy, 1 / 1.6);
-    $("zoomHome").onclick = () => wrap.transition().duration(250).call(zoomer.transform, d3.zoomIdentity);
+    zoomer = d3.zoom().scaleExtent([1, 16]).extent([[0, 0], [W, H]]).translateExtent([[0, 0], [W, H]])
+      .filter((e) => !S.drawing && e.type !== "dblclick" && (e.type === "wheel" || (!e.button && !(e.target.closest && e.target.closest(".movable")))))
+      .on("start", (e) => { if (e.sourceEvent && e.sourceEvent.type === "mousedown") $("map").classList.add("panning"); })
+      .on("zoom", (e) => { S.view = e.transform; scheduleRender(); })
+      .on("end", () => $("map").classList.remove("panning"));
+    svg.call(zoomer).on("dblclick.zoom", null);
+    $("zoomIn").onclick = () => svg.transition().duration(300).call(zoomer.scaleBy, 1.6);
+    $("zoomOut").onclick = () => svg.transition().duration(300).call(zoomer.scaleBy, 1 / 1.6);
+    $("zoomHome").onclick = () => svg.transition().duration(350).call(zoomer.transform, d3.zoomIdentity);
     $("zoomFull").onclick = () => {
       if (document.fullscreenElement) document.exitFullscreen();
       else document.documentElement.requestFullscreen?.().catch(() => {});
