@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vietnam Map Maker · Vẽ bản đồ Việt Nam theo tỉnh</title>
+<meta name="description" content="Free, in-browser tool to draw publication-quality choropleth maps of Vietnam's 34 (and 63) provinces from CSV, Excel, Stata or pasted data.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%230b6e99%22/%3E%3Cpath d=%22M6 2l3 1-1 3 2 3-1 4 2 2-4-1-1-3 1-3-2-3z%22 fill=%22%23fff%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <h1 data-i18n="appTitle">Vẽ bản đồ Việt Nam theo tỉnh</h1>
+    <p data-i18n="appSub"></p>
+  </div>
+  <div class="top-actions">
+    <a class="ghost" id="openFull" href="./" target="_blank" rel="noopener" data-i18n="openFull">Mở toàn màn hình</a>
+    <a class="ghost" href="https://github.com/Kieunhungtruong/vietnam-map-maker" target="_blank" rel="noopener" data-i18n="github">Mã nguồn</a>
+    <div class="seg" id="uiLang" role="group" aria-label="Language">
+      <button type="button" data-v="vi">VI</button><button type="button" data-v="en">EN</button>
+    </div>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="stage">
+    <div class="stage-bar">
+      <div class="seg big" id="levelSeg" role="group" aria-label="Boundary set">
+        <button type="button" data-v="34" data-i18n="level34">34 tỉnh</button>
+        <button type="button" data-v="63" data-i18n="level63">63 tỉnh</button>
+      </div>
+      <span class="status" id="status"></span>
+    </div>
+    <div class="map-wrap" id="mapWrap">
+      <svg id="map" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div class="tip" id="tip" hidden></div>
+    </div>
+    <p class="hint" data-i18n="dragHint"></p>
+  </section>
+
+  <aside class="panel">
+    <details open>
+      <summary data-i18n="secData">1. Dữ liệu</summary>
+      <p class="lbl" data-i18n="chooseType">Chọn loại file:</p>
+      <div class="seg wrap" id="typeSeg">
+        <button type="button" data-v="csv" data-i18n="typeCsv">CSV</button>
+        <button type="button" data-v="excel" data-i18n="typeExcel">Excel</button>
+        <button type="button" data-v="dta" data-i18n="typeDta">Stata</button>
+        <button type="button" data-v="json" data-i18n="typeJson">JSON</button>
+        <button type="button" data-v="paste" data-i18n="typePaste">Dán</button>
+      </div>
+      <div class="drop" id="drop">
+        <input type="file" id="file" hidden>
+        <button type="button" class="primary" id="pickBtn" data-i18n="pick">Chọn file</button>
+        <span data-i18n="dropHint">hoặc kéo thả</span>
+        <label class="chk" id="dtaLabelsRow" hidden><input type="checkbox" id="dtaLabels" checked> <span data-i18n="useLabels"></span></label>
+      </div>
+      <div id="pasteBox" hidden>
+        <textarea id="pasteArea" rows="6" data-i18n-ph="pastePh"></textarea>
+        <button type="button" class="primary" id="pasteBtn" data-i18n="pasteBtn">Dùng dữ liệu</button>
+      </div>
+      <div class="row">
+        <button type="button" class="ghost sm" id="tplBtn" data-i18n="template">File mẫu</button>
+        <button type="button" class="ghost sm" id="demoBtn" data-i18n="demo">Minh hoạ</button>
+      </div>
+
+      <div id="dataCfg" hidden>
+        <p class="meta" id="dataMeta"></p>
+        <div class="grid2">
+          <label id="sheetRow" hidden><span data-i18n="sheet">Sheet</span><select id="sheetSel"></select></label>
+          <label><span data-i18n="provCol">Cột tỉnh</span><select id="provCol"></select></label>
+          <label><span data-i18n="provKind">Cột tỉnh chứa</span>
+            <select id="provKind">
+              <option value="auto" data-i18n="kindAuto"></option>
+              <option value="63" data-i18n="kindCode63"></option>
+              <option value="34" data-i18n="kindCode34"></option>
+            </select></label>
+          <label><span data-i18n="valCol">Cột giá trị</span><select id="valCol"></select></label>
+          <label><span data-i18n="valType">Kiểu giá trị</span>
+            <select id="valType">
+              <option value="auto" data-i18n="typeAuto"></option>
+              <option value="num" data-i18n="typeNum"></option>
+              <option value="cat" data-i18n="typeCat"></option>
+            </select></label>
+          <label><span data-i18n="filterCol">Lọc theo cột</span><select id="filterCol"></select></label>
+          <label id="filterValRow" hidden><span data-i18n="filterVal">Giá trị lọc</span><select id="filterVal"></select></label>
+          <label><span data-i18n="dupMethod">Nhiều dòng</span>
+            <select id="dupMethod">
+              <option value="mean" data-i18n="mMean"></option><option value="sum" data-i18n="mSum"></option>
+              <option value="first" data-i18n="mFirst"></option><option value="max" data-i18n="mMax"></option><option value="min" data-i18n="mMin"></option>
+            </select></label>
+          <label><span data-i18n="crossMethod">Gộp 63 sang 34</span>
+            <select id="crossMethod">
+              <option value="mean" data-i18n="mMean"></option><option value="sum" data-i18n="mSum"></option>
+              <option value="max" data-i18n="mMax"></option><option value="min" data-i18n="mMin"></option>
+            </select></label>
+        </div>
+        <div class="report" id="report"></div>
+        <details class="mini"><summary data-i18n="preview">Xem trước</summary><div class="preview" id="preview"></div></details>
+      </div>
+    </details>
+
+    <details open>
+      <summary data-i18n="secColors">2. Màu</summary>
+      <div class="palettes" id="palettes"></div>
+      <div class="grid2">
+        <label class="chk"><input type="checkbox" id="reverse"> <span data-i18n="reverse">Đảo màu</span></label>
+        <label><span data-i18n="fillStyle">Kiểu tô</span>
+          <select id="fillStyle"><option value="color" data-i18n="fillColor"></option><option value="gray" data-i18n="fillGray"></option><option value="hatch" data-i18n="fillHatch"></option></select></label>
+        <label><span data-i18n="method">Chia lớp</span>
+          <select id="method">
+            <option value="quantile" data-i18n="mQuantile"></option><option value="equal" data-i18n="mEqual"></option>
+            <option value="jenks" data-i18n="mJenks"></option><option value="custom" data-i18n="mCustom"></option>
+            <option value="continuous" data-i18n="mCont"></option>
+          </select></label>
+        <label><span data-i18n="classes">Số lớp</span><input type="number" id="k" min="2" max="9" value="5"></label>
+        <label id="customRow" class="full" hidden><span data-i18n="customBreaks">Ngưỡng</span><input type="text" id="custom" placeholder="20; 40; 60; 80"></label>
+        <label><span data-i18n="noData">Không có dữ liệu</span><input type="color" id="noDataColor" value="#e6e6e6"></label>
+        <label class="chk"><input type="checkbox" id="noDataHatch" checked> <span data-i18n="noDataHatch"></span></label>
+        <label class="chk full"><input type="checkbox" id="islandsInherit" checked> <span data-i18n="islandsInherit"></span></label>
+      </div>
+    </details>
+
+    <details>
+      <summary data-i18n="secBorders">3. Đường viền</summary>
+      <div class="grid2">
+        <label><span data-i18n="borderColor"></span><input type="color" id="borderColor" value="#ffffff"></label>
+        <label><span data-i18n="borderWidth"></span><input type="range" id="borderWidth" min="0" max="3" step="0.1" value="0.8"></label>
+        <label><span data-i18n="outlineColor"></span><input type="color" id="outlineColor" value="#4d4d4d"></label>
+        <label><span data-i18n="outlineWidth"></span><input type="range" id="outlineWidth" min="0" max="4" step="0.1" value="0.9"></label>
+      </div>
+    </details>
+
+    <details open>
+      <summary data-i18n="secLabels">4. Nhãn</summary>
+      <div class="grid2">
+        <label><span data-i18n="mapLang">Ngôn ngữ bản đồ</span>
+          <select id="mapLang"><option value="vi">Tiếng Việt</option><option value="en">English</option></select></label>
+        <label><span data-i18n="labelMode">Hiện</span>
+          <select id="labelMode">
+            <option value="name" data-i18n="lName"></option><option value="value" data-i18n="lValue"></option>
+            <option value="both" data-i18n="lBoth"></option><option value="none" data-i18n="lNone"></option>
+          </select></label>
+        <label><span data-i18n="labelSize">Cỡ chữ</span><input type="range" id="labelSize" min="6" max="28" step="0.5" value="13"></label>
+        <label><span data-i18n="labelColor">Màu chữ</span><input type="color" id="labelColor" value="#1a1a1a"></label>
+        <label><span data-i18n="decimals">Thập phân</span><input type="number" id="decimals" min="0" max="6" value="1"></label>
+        <label><span data-i18n="unit">Đơn vị</span><input type="text" id="unit" maxlength="12"></label>
+        <label class="chk"><input type="checkbox" id="halo" checked> <span data-i18n="halo"></span></label>
+        <label class="chk"><input type="checkbox" id="leader" checked> <span data-i18n="leader"></span></label>
+      </div>
+      <div class="selbox" id="selBox" hidden>
+        <div><b data-i18n="selected">Đang chọn</b>: <span id="selName"></span></div>
+        <label><span data-i18n="scale">Cỡ</span><input type="range" id="selScale" min="0.4" max="3" step="0.05" value="1"></label>
+        <div class="row">
+          <button type="button" class="ghost sm" id="selHide" data-i18n="hide">Ẩn</button>
+          <button type="button" class="ghost sm" id="selReset" data-i18n="resetOne">Đặt lại</button>
+        </div>
+      </div>
+      <button type="button" class="ghost sm" id="resetAll" data-i18n="resetAll">Đặt lại tất cả</button>
+    </details>
+
+    <details>
+      <summary data-i18n="secText">5. Tiêu đề</summary>
+      <div class="grid1">
+        <label><span data-i18n="title">Tiêu đề</span><input type="text" id="title"></label>
+        <label><span data-i18n="subtitle">Phụ đề</span><input type="text" id="subtitle"></label>
+        <label><span data-i18n="legendTitle">Tiêu đề chú giải</span><input type="text" id="legendTitle"></label>
+        <label><span data-i18n="note">Ghi chú</span><textarea id="note" rows="2"></textarea></label>
+      </div>
+      <div class="grid2">
+        <label class="chk"><input type="checkbox" id="showLegend" checked> <span data-i18n="showLegend"></span></label>
+        <label><span data-i18n="legendSize"></span><input type="range" id="legendSize" min="8" max="28" step="0.5" value="15"></label>
+        <label><span data-i18n="titleSize"></span><input type="range" id="titleSize" min="14" max="44" step="1" value="26"></label>
+      </div>
+    </details>
+
+    <details open>
+      <summary data-i18n="secExport">6. Xuất hình</summary>
+      <div class="seg wrap" id="fmtSeg">
+        <button type="button" data-v="png">PNG</button><button type="button" data-v="jpg">JPG</button>
+        <button type="button" data-v="pdf">PDF</button><button type="button" data-v="svg">SVG</button>
+      </div>
+      <div class="grid2">
+        <label><span data-i18n="widthCm">Rộng (cm)</span><input type="number" id="widthCm" min="4" max="60" step="0.5" value="16"></label>
+        <label><span data-i18n="dpi">DPI</span>
+          <select id="dpi"><option>150</option><option selected>300</option><option>600</option><option>1200</option></select></label>
+        <label><span data-i18n="bg">Nền</span>
+          <select id="bg"><option value="white" data-i18n="bgWhite"></option><option value="none" data-i18n="bgNone"></option></select></label>
+        <label class="chk"><input type="checkbox" id="crop" checked> <span data-i18n="crop"></span></label>
+        <label class="full"><span data-i18n="fileName">Tên file</span><input type="text" id="fileName" value="vietnam-map"></label>
+      </div>
+      <p class="meta" id="pxInfo"></p>
+      <button type="button" class="primary wide" id="downloadBtn" data-i18n="download">Tải hình xuống</button>
+      <p class="meta" data-i18n="exportHint"></p>
+    </details>
+  </aside>
+</main>
+
+<script src="vendor/d3.min.js"></script>
+<script src="vendor/topojson-client.min.js"></script>
+<script src="fonts/fonts.js"></script>
+<script src="js/provinces.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/dta.js"></script>
+<script src="geo/vn34.js"></script>
+<script src="geo/vn63.js" onerror="void 0"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

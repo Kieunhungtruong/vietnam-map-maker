@@ -1,0 +1,35 @@
+﻿ma_tinh,ten_tinh,name_en,loai
+01,"Hà Nội","Ha Noi",city
+04,"Cao Bằng","Cao Bang",province
+08,"Tuyên Quang","Tuyen Quang",province
+11,"Điện Biên","Dien Bien",province
+12,"Lai Châu","Lai Chau",province
+14,"Sơn La","Son La",province
+15,"Lào Cai","Lao Cai",province
+19,"Thái Nguyên","Thai Nguyen",province
+20,"Lạng Sơn","Lang Son",province
+22,"Quảng Ninh","Quang Ninh",province
+24,"Bắc Ninh","Bac Ninh",province
+25,"Phú Thọ","Phu Tho",province
+31,"Hải Phòng","Hai Phong",city
+33,"Hưng Yên","Hung Yen",province
+37,"Ninh Bình","Ninh Binh",province
+38,"Thanh Hóa","Thanh Hoa",province
+40,"Nghệ An","Nghe An",province
+42,"Hà Tĩnh","Ha Tinh",province
+44,"Quảng Trị","Quang Tri",province
+46,"Huế","Hue",city
+48,"Đà Nẵng","Da Nang",city
+51,"Quảng Ngãi","Quang Ngai",province
+52,"Gia Lai","Gia Lai",province
+56,"Khánh Hòa","Khanh Hoa",province
+66,"Đắk Lắk","Dak Lak",province
+68,"Lâm Đồng","Lam Dong",province
+75,"Đồng Nai","Dong Nai",province
+79,"TP. Hồ Chí Minh","Ho Chi Minh City",city
+80,"Tây Ninh","Tay Ninh",province
+82,"Đồng Tháp","Dong Thap",province
+86,"Vĩnh Long","Vinh Long",province
+91,"An Giang","An Giang",province
+92,"Cần Thơ","Can Tho",city
+96,"Cà Mau","Ca Mau",province

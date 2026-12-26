@@ -1,0 +1,21 @@
+{
+  "name": "vietnam-map-maker",
+  "version": "1.0.0",
+  "description": "Publication-quality choropleth maps of Vietnam provinces (34 and 63), in the browser",
+  "scripts": {
+    "build:34": "node scripts/build-geo.mjs --level 34 --input raw/hdx/vnm_admin1.shp --name-field adm1_name",
+    "build:63": "node scripts/build-geo.mjs --level 63 --input raw/old63/provinces.shp --name-field NAME",
+    "build:static": "node scripts/build-static.mjs"
+  },
+  "keywords": [],
+  "type": "module",
+  "devDependencies": {
+    "d3": "^7.9.2",
+    "jspdf": "^2.5.2",
+    "mapshaper": "^0.6.121",
+    "svg2pdf.js": "^2.10.0",
+    "topojson-client": "^3.1.0"
+  },
+  "private": true,
+  "license": "MIT"
+}
