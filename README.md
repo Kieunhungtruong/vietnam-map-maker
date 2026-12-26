@@ -2,12 +2,13 @@
 
 **Dùng ngay, không cần cài đặt:** **[portfolio.kieunhungtruong.com/demos/vietnam-map](https://portfolio.kieunhungtruong.com/demos/vietnam-map/)**
 
-Công cụ miễn phí để vẽ **bản đồ tô màu theo tỉnh** (choropleth) cho Việt Nam, xuất hình sắc nét để đưa thẳng vào bài báo, luận văn, báo cáo. Có bản đồ **34 tỉnh, thành phố** (từ 1/7/2025), luôn hiển thị **quần đảo Hoàng Sa và quần đảo Trường Sa**. Tất cả chạy trong trình duyệt: **dữ liệu của bạn không được gửi đi đâu**.
+Công cụ miễn phí để vẽ **bản đồ tô màu theo tỉnh** (choropleth) cho Việt Nam, xuất hình sắc nét để đưa thẳng vào bài báo, luận văn, báo cáo. Có bản đồ **34 tỉnh, thành phố** (từ 1/7/2025) và **63 tỉnh, thành phố** (trước 1/7/2025), chuyển qua lại bằng một nút; cả hai luôn hiển thị **quần đảo Hoàng Sa và quần đảo Trường Sa**. Tất cả chạy trong trình duyệt: **dữ liệu của bạn không được gửi đi đâu**.
 
 *[English below](#english)*
 
 <p align="center"><img src="docs/img/sample-vi.png" width="46%" alt="Bản đồ mẫu, tiếng Việt, tô màu"> <img src="docs/img/sample-en.png" width="46%" alt="Sample map, English, black-and-white hatching"></p>
-<p align="center"><sub>Hai hình trên được xuất từ công cụ với <b>dữ liệu minh hoạ ngẫu nhiên</b>, không phải số liệu thật.</sub></p>
+<p align="center"><img src="docs/img/sample-dark-vi.png" width="60%" alt="Bản đồ 63 tỉnh, nền tối, có hai khung phóng to"></p>
+<p align="center"><sub>Các hình trên được xuất từ công cụ với <b>dữ liệu minh hoạ ngẫu nhiên</b>, không phải số liệu thật.</sub></p>
 
 ---
 
@@ -53,6 +54,7 @@ Công cụ **tự nhận cột tỉnh và cột giá trị**, rồi báo ngay s�
 - **Chia lớp:** phân vị, khoảng đều, ngắt tự nhiên (Jenks), tự nhập ngưỡng, hoặc tô liên tục.
 - **Ô không có dữ liệu:** màu xám, có thể thêm gạch chéo.
 - **Đường viền:** màu và độ dày của viền tỉnh và viền ngoài.
+- **Kiểu nền: sáng hoặc tối.** Nền sáng cho bài báo, bản in. **Nền tối** cho slide, màn hình lớn hay chủ đề nặng nề: giá trị thấp dùng màu tối để chìm vào nền, giá trị cao sáng rực để nổi lên, viền tỉnh mảnh và mờ để không lấn màu dữ liệu. Các thang màu có viền vàng (DkLime, DkMagenta, DkCyan, DkAmber, DkViolet; phân kỳ DkBlueGold, DkCyanPink có tâm xám tối) được thiết kế riêng cho nền tối. Đổi kiểu nền sẽ đặt lại màu viền, màu chữ, màu ô trống cho hợp nền mới.
 
 ![Nhãn](docs/img/vi-04-labels.png)
 
@@ -62,7 +64,19 @@ Công cụ **tự nhận cột tỉnh và cột giá trị**, rồi báo ngay s�
 
 ![Kéo nhãn trên bản đồ](docs/img/vi-05-map-labels.png)
 
-Mục **5. Tiêu đề, chú giải, ghi chú** dùng để thêm tiêu đề, phụ đề, tên chú giải và dòng ghi chú nguồn dưới bản đồ.
+#### Khung phóng to một vùng
+
+Đồng bằng sông Hồng hay TP. Hồ Chí Minh có nhiều tỉnh nhỏ, nhãn dễ dính nhau. Mục **5. Khung phóng to** đặt vùng đó vào một khung riêng, phóng to ngay trên bản đồ:
+
+<p align="center"><img src="docs/img/vi-07-inset-panel.png" width="32%" alt="Mục khung phóng to"> <img src="docs/img/vi-07-insets.png" width="62%" alt="Bản đồ 63 tỉnh với hai khung phóng to"></p>
+
+1. Bấm một **vùng có sẵn** (Đồng bằng sông Hồng, TP. Hồ Chí Minh và lân cận, Đồng bằng sông Cửu Long), hoặc bấm **Vẽ vùng trên bản đồ** rồi kéo chuột khoanh vùng bạn muốn (Esc để huỷ).
+2. **Kéo khung** (bấm vào chỗ trống trong khung) tới chỗ trống trên bản đồ. Chỉnh **Độ rộng** và **Tên khung** trong danh sách; nút **Xoá** để bỏ khung.
+3. Nhãn trong khung kéo, đổi cỡ, ẩn được như nhãn thường. Mặc định nhãn của vùng đó trên bản đồ chính được ẩn đi và có đường nối từ vùng tới khung; bỏ chọn nếu không cần.
+
+Khung được giữ nguyên khi tải về PNG, JPG, PDF hay SVG, và được nhớ khi bạn mở lại trang hoặc chuyển giữa 34 và 63 tỉnh.
+
+Mục **6. Tiêu đề, chú giải, ghi chú** dùng để thêm tiêu đề, phụ đề, tên chú giải và dòng ghi chú nguồn dưới bản đồ.
 
 ### Bước 3. Xuất hình
 
@@ -84,7 +98,7 @@ Nhập **chiều rộng theo cm** đúng cỡ hình trong bài (thường 8 cm c
 - **34 tỉnh, thành phố:** ranh giới hành chính cấp tỉnh do **Cục Đo đạc, Bản đồ và Thông tin địa lý Việt Nam** cung cấp, phát hành qua [OCHA/HDX](https://data.humdata.org/dataset/cod-ab-vnm) theo giấy phép **CC BY-IGO**. Đường biên đã được làm gọn (khoảng 3% số điểm) cho nhẹ, đủ chi tiết cho hình cỡ trang A4.
 - **Hoàng Sa và Trường Sa luôn được vẽ** và ghi tên ("Quần đảo Hoàng Sa (Đà Nẵng)", "Quần đảo Trường Sa (Khánh Hòa)"). Mặc định hai quần đảo được tô theo màu tỉnh quản lý; bỏ chọn ở mục 2 nếu muốn để trống. Tên quần đảo không thể ẩn.
   - Lưu ý về dữ liệu: polygon Trường Sa trong bộ dữ liệu gốc chỉ gồm 12 đảo, đá ở cụm phía bắc (khoảng 9,7–11,1° Bắc). Công cụ vẽ đúng như dữ liệu gốc và không tự thêm đảo.
-- **63 tỉnh (trước 1/7/2025):** chưa có trong bản này, nên nút 63 tỉnh đang tắt. Xem phần [Thêm lớp 63 tỉnh](#thêm-lớp-63-tỉnh) để tự thêm.
+- **63 tỉnh (trước 1/7/2025):** được **dựng lại từ chính bộ dữ liệu HDX năm 2025 ở cấp xã** (khoảng 3.300 xã, phường), bằng cách gom các xã về tỉnh cũ của chúng. Nhờ vậy đường bờ biển, biên giới và hai quần đảo của bản 63 tỉnh trùng khít với bản 34 tỉnh, và mỗi tỉnh cũ nằm gọn trong tỉnh mới mà nó được sáp nhập vào. Mỗi xã được gán cho tỉnh cũ chiếm phần lớn diện tích của xã đó (chỉ xét các tỉnh cũ đã hợp thành tỉnh mới của xã). Vì ranh giới xã sau sắp xếp không luôn trùng ranh giới tỉnh cũ, một số xã nằm vắt qua hai tỉnh cũ sẽ thuộc trọn về một bên; đây là bản đồ để trình bày số liệu, không phải bản đồ địa chính. Kiểm tra: diện tích từng tỉnh dựng lại lệch trung vị 0,6% so với số liệu chính thức. Đà Nẵng và Khánh Hòa nhỏ hơn số chính thức vì huyện đảo Hoàng Sa, Trường Sa được vẽ thành vùng riêng. Xem [`scripts/build-63.mjs`](scripts/build-63.mjs).
 - **Ghi nguồn:** dòng ghi chú mặc định dưới bản đồ đã ghi nguồn ranh giới theo yêu cầu của giấy phép CC BY-IGO. Bạn có thể sửa câu chữ nhưng nên giữ nguồn.
 
 ## Chạy trên máy của bạn
@@ -99,21 +113,33 @@ Không cần cài gì: tải repo về (**Code → Download ZIP**), giải nén,
 
 Các tham số URL: `lang=vi|en` (ngôn ngữ), `level=34|63` (bộ bản đồ), `demo=1` (nạp dữ liệu minh hoạ), `embed=1` (giao diện gọn).
 
-## Thêm lớp 63 tỉnh
+## Tự dựng lại các lớp ranh giới
 
-Lớp ranh giới được tạo bằng [`scripts/build-geo.mjs`](scripts/build-geo.mjs) từ một shapefile hoặc GeoJSON, cần Node.js 18 trở lên:
+Hai lớp đã có sẵn trong `geo/`, không cần chạy gì. Nếu muốn tự dựng lại (cần Node.js 18 trở lên):
 
 ```bash
 npm install
-# 34 tỉnh: tải vnm_admin_boundaries.shp.zip từ HDX, giải nén vào raw/hdx/
+# tải vnm_admin_boundaries.shp.zip từ HDX, giải nén vào raw/hdx/
 npm run build:34
+# 63 tỉnh từ lớp xã HDX; --ref là một lớp 63 tỉnh cũ bất kỳ (shapefile/GeoJSON), chỉ dùng để
+# quyết định mỗi xã thuộc tỉnh cũ nào, hình dạng của nó không được chép sang
+node scripts/build-63.mjs --ref raw/old63.shp --ref-name-field Name
+node scripts/build-geo.mjs --level 63 --input raw/build/old63.json --name-field __name \
+     --islands-from raw/hdx/vnm_admin1.shp --islands-name-field adm1_name --simplify 25%
+```
+
+`build-63.mjs` in ra số xã khó gán (tỉnh cũ được chọn phủ dưới 80% diện tích xã) vào `raw/build/audit.json` để bạn kiểm tra.
+
+Hoặc dùng thẳng một lớp 63 tỉnh của bạn bằng [`scripts/build-geo.mjs`](scripts/build-geo.mjs):
+
+```bash
 # 63 tỉnh: file của bạn, NAME là tên cột chứa tên tỉnh.
 # Nếu file không có Hoàng Sa/Trường Sa thành vùng riêng, lấy hai quần đảo từ file HDX:
 node scripts/build-geo.mjs --level 63 --input raw/old63/provinces.shp --name-field NAME \
      --islands-from raw/hdx/vnm_admin1.shp --islands-name-field adm1_name
 ```
 
-Script ghép tên tỉnh với danh mục trong [`scripts/provinces.mjs`](scripts/provinces.mjs) và **dừng lại, không ghi file, nếu thiếu tỉnh nào hoặc thiếu một trong hai quần đảo**. Kết quả là `geo/vn63.js`; khi có file này, nút 63 tỉnh tự bật.
+Script ghép tên tỉnh với danh mục trong [`scripts/provinces.mjs`](scripts/provinces.mjs) và **dừng lại, không ghi file, nếu thiếu tỉnh nào hoặc thiếu một trong hai quần đảo**. Kết quả là `geo/vn63.js`.
 
 ## Cấu trúc repo
 
@@ -123,6 +149,7 @@ js/app.js             đọc dữ liệu, ghép tỉnh, phân lớp, vẽ, kéo 
 js/dta.js             đọc file Stata .dta (113–119) ngay trong trình duyệt
 js/i18n.js            chữ giao diện tiếng Việt / tiếng Anh
 geo/vn34.js           ranh giới 34 tỉnh (TopoJSON, sinh bởi scripts/build-geo.mjs)
+geo/vn63.js           ranh giới 63 tỉnh, dựng lại từ lớp xã (scripts/build-63.mjs)
 data/                 danh mục 34 tỉnh, 63 tỉnh và bảng chuyển đổi 63 → 34
 scripts/              build ranh giới, danh mục tỉnh, font
 vendor/               d3, topojson-client, SheetJS, jsPDF, svg2pdf.js
@@ -145,7 +172,7 @@ Góp ý hoặc báo lỗi: mở một [issue](https://github.com/Kieunhungtruong
 
 **Use it now:** **[portfolio.kieunhungtruong.com/demos/vietnam-map](https://portfolio.kieunhungtruong.com/demos/vietnam-map/?lang=en)**
 
-A free, in-browser tool for **publication-quality choropleth maps of Vietnam's provinces**: the **34 provinces and cities in force since 1 July 2025**, always drawn with the **Hoang Sa and Truong Sa archipelagos**. Your data never leaves your browser.
+A free, in-browser tool for **publication-quality choropleth maps of Vietnam's provinces**: the **34 provinces and cities in force since 1 July 2025** or the **63 in force before it**, switched with one button, always drawn with the **Hoang Sa and Truong Sa archipelagos**. Your data never leaves your browser.
 
 ![Interface](docs/img/en-01-overview.png)
 
@@ -169,9 +196,18 @@ Pick a file type: **CSV/TXT**, **Excel**, **Stata .dta** (versions 8–18, value
 - **Palettes:** sequential, diverging and categorical; reversible. **Fill style:** colour, greyscale, or **hatching** for black-and-white print.
 - **Classes:** quantiles, equal intervals, Jenks natural breaks, custom breaks, or continuous.
 - **Map language:** Vietnamese or English. **Labels:** name, value, or both, with decimals and a unit.
+- **Light or dark style.** The dark style is for slides and screens: low values are dark and sink into the background, high values are bright, and province borders are thin and translucent. Ramps outlined in gold (DkLime, DkMagenta, DkCyan, DkAmber, DkViolet; diverging DkBlueGold and DkCyanPink with a dark grey centre) are made for it.
 - **Drag any label, the title or the legend** so nothing overlaps. Click one to resize it, hide it or reset it; arrow keys nudge it. Leader lines are drawn automatically for moved labels.
 
 ![Dragging labels](docs/img/en-05-map-labels.png)
+
+#### Zoom insets
+
+Small, crowded areas (the Red River Delta, Ho Chi Minh City) can be enlarged in their own frame on the map.
+
+<p align="center"><img src="docs/img/en-07-inset-panel.png" width="32%" alt="Zoom inset panel"> <img src="docs/img/en-07-insets.png" width="62%" alt="63-province map with two insets"></p>
+
+Pick a ready-made area, or press **Draw an area on the map** and drag a rectangle (Esc cancels). Drag the frame by an empty spot to move it; set its width and title in the list. Labels inside it drag like any other. By default the main-map labels inside the area are hidden and a line joins the area to its frame. Insets are kept in every export format and remembered between visits.
 
 ### 3. Export
 
@@ -181,7 +217,7 @@ Pick a file type: **CSV/TXT**, **Excel**, **Stata .dta** (versions 8–18, value
 
 ### Boundaries
 
-34-province boundaries come from the Viet Nam Department of Surveying, Mapping and Geographic Information, via [OCHA/HDX](https://data.humdata.org/dataset/cod-ab-vnm) (CC BY-IGO), simplified to about 3% of their vertices. The default note under the map gives this attribution; please keep it. The Truong Sa polygon in the source holds 12 features in the northern cluster (about 9.7–11.1°N); the tool draws the source as is and adds nothing. A 63-province layer is not bundled yet; see [Add the 63-province layer](#thêm-lớp-63-tỉnh) for the build command.
+34-province boundaries come from the Viet Nam Department of Surveying, Mapping and Geographic Information, via [OCHA/HDX](https://data.humdata.org/dataset/cod-ab-vnm) (CC BY-IGO), simplified to about 3% of their vertices. The default note under the map gives this attribution; please keep it. The Truong Sa polygon in the source holds 12 features in the northern cluster (about 9.7–11.1°N); the tool draws the source as is and adds nothing. The **63-province layer** is rebuilt from the same HDX 2025 commune layer (about 3,300 communes), each commune assigned to the old province covering most of its area, then dissolved. Its coastline, borders and archipelagos therefore match the 34-province map exactly, and each old province nests in the new one it was merged into. Communes that straddle two old provinces go wholly to one, so this is a map for presenting statistics, not a cadastral map. Reconstructed areas differ from official figures by a median 0.6% (Da Nang and Khanh Hoa are smaller because Hoang Sa and Truong Sa are drawn as their own units). See [`scripts/build-63.mjs`](scripts/build-63.mjs) and [rebuilding the layers](#tự-dựng-lại-các-lớp-ranh-giới).
 
 ### Run locally or embed
 

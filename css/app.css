@@ -94,3 +94,20 @@ input[type=range] { width: 100%; accent-color: var(--acc); }
 #map .movable { cursor: grab; }
 #map .movable:active { cursor: grabbing; }
 #map .sel-box { fill: none; stroke: #0b6e99; stroke-width: 1; stroke-dasharray: 4 3; pointer-events: none; }
+
+/* zoom insets */
+.presets { align-items: center; }
+.presets .meta { margin: 0; }
+.inset-list { display: grid; gap: 8px; margin-top: 10px; }
+.inset-item { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; align-items: end; font-size: 13px; }
+.inset-item label { display: grid; gap: 3px; }
+.inset-item .w { grid-column: 1 / -1; }
+#map.drawing { cursor: crosshair; }
+#map .draw-rect { fill: rgba(11,110,153,.08); stroke: #0b6e99; stroke-width: 1.2; stroke-dasharray: 5 3; pointer-events: none; }
+.draw-hint { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); background: #0b6e99; color: #fff; padding: 6px 12px; border-radius: 8px; font-size: 13px; pointer-events: none; z-index: 5; }
+
+/* dark map style */
+.pal.dk { background: #1d1f22; }
+.pal.dk small { color: #e8c766; }
+.pal.dk:not(.on) { border-color: #6b5a22; }
+body.dark-map #map { background: #1d1f22; }

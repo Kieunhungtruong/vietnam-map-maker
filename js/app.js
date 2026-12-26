@@ -19,6 +19,7 @@
     valKind: "num",
     demo: false,
     sel: null,
+    drawing: false,
     set: {
       palette: "Blues", reverse: false, fill: "color", method: "quantile", k: 5, custom: "",
       noDataColor: "#e6e6e6", noDataHatch: true, islandsInherit: true,
@@ -28,6 +29,8 @@
       fmt: "png", widthCm: 16, dpi: 300, bg: "white", crop: true, fileName: "vietnam-map",
       provKind: "auto", valType: "auto", dupMethod: "mean", crossMethod: "mean",
       offsets: {},
+      theme: "light",
+      insets: [], insetConnect: true, insetHideMain: true, insetColor: "#333333",
     },
   };
   const t = (k) => (I18N[S.ui] && I18N[S.ui][k]) || I18N.vi[k] || k;
@@ -108,8 +111,9 @@
     },
     "63": { "HS": { dx: 0, dy: 34 }, "TS": { dx: 0, dy: 36 } },
   };
+  const isGlobalKey = (k) => ["title", "legend", "note"].includes(k) || /^I[a-z0-9]+$/.test(k);
   function off(key, scope) {
-    const sc = scope || (["title", "legend", "note"].includes(key) ? "*" : S.level);
+    const sc = scope || (isGlobalKey(key) ? "*" : S.level);
     const all = (S.set.offsets[sc] = S.set.offsets[sc] || {});
     if (!all[key]) {
       const d = (DEFAULT_OFFSETS[sc] || {})[key] || {};
@@ -123,19 +127,46 @@
     seq: ["Blues", "Greens", "Reds", "Oranges", "Purples", "Greys", "YlOrRd", "YlGnBu", "YlGn", "OrRd", "PuBu", "BuPu", "GnBu", "RdPu", "PuRd", "YlOrBr", "Viridis", "Cividis", "Magma", "Inferno", "Plasma"],
     div: ["RdBu", "RdYlBu", "RdYlGn", "BrBG", "PiYG", "PRGn", "PuOr", "Spectral"],
     cat: ["Set2", "Tableau10", "Dark2", "Set1", "Paired", "Pastel1"],
+    // for the dark style: low values dark (they sink into the background), high values bright
+    darkSeq: ["DkLime", "DkMagenta", "DkCyan", "DkAmber", "DkViolet"],
+    darkDiv: ["DkBlueGold", "DkCyanPink"],
   };
-  const palType = (id) => (PALETTES.div.includes(id) ? "div" : PALETTES.cat.includes(id) ? "cat" : "seq");
+  // diverging ramps for the dark style keep a dark grey centre, so values near the middle recede
+  const CUSTOM = {
+    DkLime: ["#26292c", "#22433a", "#1d6e52", "#33a56c", "#8fdc66", "#e8ff80"],
+    DkMagenta: ["#28272e", "#43264c", "#7a2a74", "#c23d8c", "#ff72b4", "#ffd6ea"],
+    DkCyan: ["#252a31", "#1c3d58", "#1d6789", "#2b9dbd", "#66d3e3", "#d8fbff"],
+    DkAmber: ["#2a2926", "#4a351f", "#864f20", "#cc781d", "#ffb52b", "#fff27e"],
+    DkViolet: ["#27272f", "#2f2a55", "#4b3a8f", "#7a5cc8", "#b58cf0", "#eedcff"],
+    DkBlueGold: ["#5fd0ff", "#2c86b8", "#2f4f63", "#33363a", "#5e5128", "#b8901f", "#ffd84a"],
+    DkCyanPink: ["#62f0e6", "#239c96", "#2c5552", "#33363a", "#5f3550", "#b84b8f", "#ff86c8"],
+  };
+  const interpOf = (id) => (CUSTOM[id] ? d3.interpolateRgbBasis(CUSTOM[id]) : d3["interpolate" + id]);
+  const palType = (id) => (PALETTES.div.includes(id) || PALETTES.darkDiv.includes(id) ? "div" : PALETTES.cat.includes(id) ? "cat" : "seq");
+  // colours that depend on the light / dark style
+  const THEMES = {
+    light: { bg: "#ffffff", text: "#111111", text2: "#444444", note: "#555555", legend: "#222222", halo: "#ffffff", island: "#333333",
+      leader: "#555555", swatch: "#777777", hatchBg: "#ffffff", hatchInk: "#111111", borderOpacity: 1 },
+    dark: { bg: "#1d1f22", text: "#f2f2f2", text2: "#c9c9c9", note: "#a9adb1", legend: "#e6e6e6", halo: "#1d1f22", island: "#d4d4d4",
+      leader: "#a0a4a8", swatch: "#5a5e63", hatchBg: "#2a2d31", hatchInk: "#dcdcdc", borderOpacity: 0.35 },
+  };
+  const THEME_DEFAULTS = {
+    light: { palette: "Blues", noDataColor: "#e6e6e6", noDataHatch: true, borderColor: "#ffffff", borderWidth: 0.8, outlineColor: "#4d4d4d", outlineWidth: 0.9, labelColor: "#1a1a1a", insetColor: "#333333" },
+    dark: { palette: "DkLime", noDataColor: "#3a3d41", noDataHatch: false, borderColor: "#ffffff", borderWidth: 0.6, outlineColor: "#8c9196", outlineWidth: 0.7, labelColor: "#f2f2f2", insetColor: "#b8bec4" },
+  };
+  const TH = () => THEMES[S.set.theme] || THEMES.light;
   function palColors(id, k) {
     const sch = d3["scheme" + id];
     let c;
     if (palType(id) === "cat") c = Array.from({ length: k }, (_, i) => sch[i % sch.length]);
     else if (sch && sch[k]) c = sch[k].slice();
+    else if (CUSTOM[id]) c = d3.quantize(interpOf(id), k);
     else if (sch && Array.isArray(sch[sch.length - 1]) && k > sch.length - 1) c = d3.quantize(d3["interpolate" + id], k);
     else c = d3.quantize((x) => d3["interpolate" + id](0.08 + 0.88 * x), k);
     return S.set.reverse ? c.reverse() : c;
   }
   function palInterp(id) {
-    const f = d3["interpolate" + id] || d3.interpolateBlues;
+    const f = interpOf(id) || d3.interpolateBlues;
     return S.set.reverse ? (x) => f(1 - x) : f;
   }
 
@@ -193,7 +224,7 @@
     const mn = d3.min(vals), mx = d3.max(vals);
     if (st.method === "continuous") {
       let interp = palInterp(palType(st.palette) === "cat" ? "Blues" : st.palette);
-      if (st.fill !== "color") interp = (x) => d3.interpolateGreys(0.08 + 0.82 * x);
+      if (st.fill !== "color") interp = (x) => d3.interpolateGreys(st.theme === "dark" ? 0.9 - 0.82 * x : 0.08 + 0.82 * x);
       let sc;
       if (palType(st.palette) === "div" && st.fill === "color") {
         const mid = mn < 0 && mx > 0 ? 0 : (mn + mx) / 2;
@@ -214,7 +245,7 @@
     return { kind: "class", fill: (v) => fills[sc(v)], items, k };
   }
   function classFill(i, k, color) {
-    if (S.set.fill === "gray") return d3.interpolateGreys(k === 1 ? 0.5 : 0.08 + (0.8 * i) / (k - 1));
+    if (S.set.fill === "gray") { const x = k === 1 ? 0.5 : (0.8 * i) / (k - 1); return d3.interpolateGreys(S.set.theme === "dark" ? 0.9 - x : 0.08 + x); }
     if (S.set.fill === "hatch") return `url(#hatch-${i}-${k})`;
     return color;
   }
@@ -290,6 +321,9 @@
     const only63Names = vals.some((v) => { const c = matchOne(v, "63"); return c && ONLY63.has(c) && !matchOne(v, "34"); });
     if (c63 > c34 || only63Names) return "63";
     if (c34 > c63) return "34";
+    // every name is valid in both systems (all 34 new names were also old names): a near-complete
+    // list of at most 34 units is the new system, since 63-province data would have more
+    if (c34 >= 30 && c34 <= 34) return "34";
     return S.level;
   }
   function scoreProvCol(col) {
@@ -542,7 +576,7 @@
     svg.selectAll("*").remove();
     svg.attr("viewBox", `0 0 ${W} ${H}`).attr("font-family", "NotoSans, sans-serif");
     const defs = svg.append("defs");
-    svg.append("rect").attr("class", "bg").attr("width", W).attr("height", H).attr("fill", "#fff");
+    svg.append("rect").attr("class", "bg").attr("width", W).attr("height", H).attr("fill", TH().bg);
     const scale = buildScale();
     S.scale = scale;
 
@@ -552,14 +586,14 @@
       for (let i = 0; i < hk; i++) {
         const p = defs.append("pattern").attr("id", `hatch-${i}-${hk}`).attr("patternUnits", "userSpaceOnUse")
           .attr("width", 7).attr("height", 7).attr("patternTransform", `rotate(${scale.kind === "cat" ? (i * 37) % 180 : 45})`);
-        p.append("rect").attr("width", 7).attr("height", 7).attr("fill", "#fff");
+        p.append("rect").attr("width", 7).attr("height", 7).attr("fill", TH().hatchBg);
         const w = hk === 1 ? 3 : (scale.kind === "cat" ? 1.2 + (i % 3) * 0.9 : 6.3 * (i / (hk - 1)));
-        if (w > 0) p.append("rect").attr("width", w).attr("height", 7).attr("fill", "#111");
+        if (w > 0) p.append("rect").attr("width", w).attr("height", 7).attr("fill", TH().hatchInk);
       }
     }
     const nd = defs.append("pattern").attr("id", "nodata").attr("patternUnits", "userSpaceOnUse").attr("width", 6).attr("height", 6).attr("patternTransform", "rotate(-45)");
     nd.append("rect").attr("width", 6).attr("height", 6).attr("fill", st.noDataColor);
-    nd.append("rect").attr("width", 1).attr("height", 6).attr("fill", d3.color(st.noDataColor).darker(0.9).formatHex());
+    nd.append("rect").attr("width", 1).attr("height", 6).attr("fill", st.theme === "dark" ? d3.color(st.noDataColor).brighter(0.9).formatHex() : d3.color(st.noDataColor).darker(0.9).formatHex());
     const noFill = st.noDataHatch ? "url(#nodata)" : st.noDataColor;
 
     const root = svg.append("g").attr("class", "content");
@@ -572,7 +606,7 @@
       .on("mousemove", (e, f) => showTip(e, f))
       .on("mouseleave", () => ($("tip").hidden = true));
     if (+st.borderWidth > 0) root.append("path").attr("class", "borders").attr("d", path(g.inner)).attr("fill", "none")
-      .attr("stroke", st.borderColor).attr("stroke-width", st.borderWidth).attr("stroke-linejoin", "round").attr("pointer-events", "none");
+      .attr("stroke", st.borderColor).attr("stroke-opacity", TH().borderOpacity).attr("stroke-width", st.borderWidth).attr("stroke-linejoin", "round").attr("pointer-events", "none");
     if (+st.outlineWidth > 0) root.append("path").attr("class", "outline").attr("d", path(g.outer)).attr("fill", "none")
       .attr("stroke", st.outlineColor).attr("stroke-width", st.outlineWidth).attr("stroke-linejoin", "round").attr("pointer-events", "none");
 
@@ -588,37 +622,25 @@
           .attr("fill", String(fillC).startsWith("url") ? "#999" : fillC).attr("stroke", st.outlineColor).attr("stroke-width", 0.6);
       }
     }
-    const leaders = root.append("g").attr("class", "leaders");
-    const labels = root.append("g").attr("class", "labels");
-    for (const f of g.fc.features) {
-      const p = f.properties;
-      const lines = [];
-      if (p.island) lines.push(...provName(p).map((s, i) => ({ s, w: i === 0 ? 700 : 400 })));
-      else {
-        if (st.labelMode === "none") continue;
-        const v = S.values.get(p.code);
-        if (st.labelMode === "name" || st.labelMode === "both") lines.push({ s: provName(p)[0], w: st.labelMode === "both" ? 700 : 400 });
-        if ((st.labelMode === "value" || st.labelMode === "both") && v != null) lines.push({ s: fmtVal(v), w: 400 });
-        if (!lines.length) continue;
-      }
-      const o = off(p.code);
-      if (o.h) continue;
+    const visibleInsets = S.set.insets.filter((ins) => !off("I" + ins.id).h);
+    const regions = visibleInsets.map((ins) => regionRect(ins.b));
+    const inRegion = (x, y) => regions.some((r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h);
+    addLabels(root, g.fc.features.map((f) => {
       const [ax, ay] = anchorOf(S.level, f);
-      const size = st.labelSize * (p.island ? 0.92 : 1) * o.s;
-      const lg = labels.append("g").attr("class", "movable lbl").attr("data-key", p.code)
-        .attr("transform", `translate(${ax + o.dx},${ay + o.dy})`);
-      textBlock(lg, lines, size, p.island ? "#333" : st.labelColor, "middle");
-      lg.datum({ key: p.code, ax, ay, name: provName(p).join(" ") });
-    }
+      if (st.insetHideMain && !f.properties.island && inRegion(ax, ay)) return null;
+      return { f, key: f.properties.code, ax, ay };
+    }).filter(Boolean));
+    drawInsets(root, g, valueFor, scale, noFill, visibleInsets);
     drawLeaders();
+    drawConnectors();
 
     // title
     const tg = root.append("g").attr("class", "movable").attr("data-key", "title");
     const to = off("title");
     tg.attr("transform", `translate(${36 + to.dx},${46 + to.dy})`).datum({ key: "title", name: t("title") });
     let ty = 0;
-    if (st.title) { textBlock(tg, [{ s: st.title, w: 700 }], st.titleSize * to.s, "#111", "start", W - 80); ty = st.titleSize * to.s * 1.25; }
-    if (st.subtitle) { const sg = tg.append("g").attr("transform", `translate(0,${ty})`); textBlock(sg, [{ s: st.subtitle, w: 400 }], st.titleSize * 0.6 * to.s, "#444", "start", W - 80); }
+    if (st.title) { textBlock(tg, [{ s: st.title, w: 700 }], st.titleSize * to.s, TH().text, "start", W - 80); ty = st.titleSize * to.s * 1.25; }
+    if (st.subtitle) { const sg = tg.append("g").attr("transform", `translate(0,${ty})`); textBlock(sg, [{ s: st.subtitle, w: 400 }], st.titleSize * 0.6 * to.s, TH().text2, "start", W - 80); }
     if (!st.title && !st.subtitle) tg.remove();
 
     // legend
@@ -630,14 +652,214 @@
       const no = off("note");
       const ng = root.append("g").attr("class", "movable").attr("data-key", "note").datum({ key: "note", name: t("note") })
         .attr("transform", `translate(${36 + no.dx},${H - 40 + no.dy})`);
-      textBlock(ng, note.split("\n").map((s) => ({ s, w: 400 })), 13 * no.s, "#555", "start", W - 80);
+      textBlock(ng, note.split("\n").map((s) => ({ s, w: 400 })), 13 * no.s, TH().note, "start", W - 80);
     }
 
+    if (S.drawing) addDrawLayer();
     bindDrag();
     drawSelection();
     updatePxInfo();
+    renderInsetList();
     const tbl = S.level === "34" ? REF.P34 : REF.P63;
     $("status").textContent = S.table ? `${[...S.values.values()].filter((v) => v != null).length}/${tbl.length} ${t("provinces")}` + (S.demo ? " · " + t("demoNote") : "") : "";
+  }
+
+  // labels for a set of features; items: { f, key, ax, ay } in the container's coordinates
+  function addLabels(container, items, sizeMul = 1) {
+    const st = S.set;
+    const host = container.append("g").attr("class", "lbl-host");
+    host.append("g").attr("class", "leaders");
+    const labels = host.append("g").attr("class", "labels");
+    for (const { f, key, ax, ay } of items) {
+      const p = f.properties;
+      const lines = [];
+      if (p.island) lines.push(...provName(p).map((s, i) => ({ s, w: i === 0 ? 700 : 400 })));
+      else {
+        if (st.labelMode === "none") continue;
+        const v = S.values.get(p.code);
+        if (st.labelMode === "name" || st.labelMode === "both") lines.push({ s: provName(p)[0], w: st.labelMode === "both" ? 700 : 400 });
+        if ((st.labelMode === "value" || st.labelMode === "both") && v != null) lines.push({ s: fmtVal(v), w: 400 });
+        if (!lines.length) continue;
+      }
+      const o = off(key);
+      if (o.h) continue;
+      const size = st.labelSize * sizeMul * (p.island ? 0.92 : 1) * o.s;
+      const lg = labels.append("g").attr("class", "movable lbl").attr("data-key", key)
+        .attr("transform", `translate(${ax + o.dx},${ay + o.dy})`);
+      textBlock(lg, lines, size, p.island ? TH().island : st.labelColor, "middle");
+      lg.datum({ key, ax, ay, name: provName(p).join(" ") });
+    }
+  }
+
+  // ---------------------------------------------------------------- zoom insets
+  // An inset is { id, b: [west, south, east, north], x, y, w, cap }: the area b drawn
+  // enlarged in a frame whose top-left corner is (x, y) and width w, in SVG units.
+  const PRESETS = {
+    rrd: { b: [105.28, 19.88, 107.02, 21.52], cap: "pRRD" },
+    hcm: { b: [106.05, 10.32, 107.62, 11.55], cap: "pHCM" },
+    mekong: { b: [104.42, 8.55, 106.85, 10.98], cap: "pMekong" },
+  };
+  function regionRect(b) {
+    const p0 = proj([b[0], b[3]]), p1 = proj([b[2], b[1]]);
+    return { x: p0[0], y: p0[1], w: p1[0] - p0[0], h: p1[1] - p0[1] };
+  }
+  function insetGeom(ins) {
+    const r = regionRect(ins.b);
+    const o = off("I" + ins.id);
+    const w = ins.w * o.s, k = w / r.w, h = r.h * k;
+    return { r, w, h, k, x: ins.x + o.dx, y: ins.y + o.dy };
+  }
+  function insetCaption(ins) {
+    if (ins.cap == null) return "";
+    return ins.cap.startsWith("@") ? tm(ins.cap.slice(1)) : ins.cap;
+  }
+  function addInset(b, cap) {
+    const r = regionRect(b);
+    // park it in open sea: east of the north coast for northern areas, between the
+    // two archipelagos for southern ones; stack a little if that spot is taken
+    const south = (b[1] + b[3]) / 2 < 15;
+    const maxH = south ? 230 : 330;
+    let w = 300;
+    if ((r.h / r.w) * w > maxH) w = (maxH * r.w) / r.h;
+    const ins = { id: Math.random().toString(36).slice(2, 8), b: b.map((v) => +v.toFixed(4)), w: Math.round(w), cap: cap || "" };
+    const same = S.set.insets.filter((i) => ((i.b[1] + i.b[3]) / 2 < 15) === south).length;
+    ins.x = Math.round(W - w - 40 - same * 24);
+    ins.y = Math.round((south ? proj([110, 14.9])[1] : 140) + same * 30);
+    S.set.insets.push(ins);
+    if (S.drawing) setDrawing(false, true);
+    saveSettings();
+    render();
+    select("I" + ins.id);
+    return ins;
+  }
+  function removeInset(id) {
+    S.set.insets = S.set.insets.filter((i) => i.id !== id);
+    delete (S.set.offsets["*"] || {})["I" + id];
+    for (const sc of Object.keys(S.set.offsets)) for (const k of Object.keys(S.set.offsets[sc])) if (k.startsWith(id + ":")) delete S.set.offsets[sc][k];
+    if (S.sel && (S.sel === "I" + id || S.sel.startsWith(id + ":"))) select(null);
+    changed();
+  }
+  function drawInsets(root, g, valueFor, scale, noFill, list) {
+    if (!list.length) return;
+    const st = S.set;
+    const defs = svg.select("defs");
+    const marks = root.append("g").attr("class", "inset-marks").attr("pointer-events", "none");
+    const [tx, ty] = proj.translate();
+    list.forEach((ins) => {
+      const G = insetGeom(ins);
+      // clipExtent cuts the geometry itself, so the frame's bounding box (used for dragging,
+      // selection and cropped export) is the frame, not the whole enlarged country
+      const p2 = d3.geoMercator().scale(proj.scale() * G.k).translate([(tx - G.r.x) * G.k, (ty - G.r.y) * G.k])
+        .clipExtent([[0, 0], [G.w, G.h]]);
+      const path2 = d3.geoPath(p2);
+      marks.append("rect").attr("x", G.r.x).attr("y", G.r.y).attr("width", G.r.w).attr("height", G.r.h)
+        .attr("fill", "none").attr("stroke", st.insetColor).attr("stroke-width", 1.1);
+      const key = "I" + ins.id;
+      const ig = root.append("g").attr("class", "movable inset").attr("data-key", key)
+        .attr("transform", `translate(${G.x},${G.y})`)
+        .datum({ key, name: insetCaption(ins) || t("insetN"), inset: ins.id, r: G.r, w: G.w, h: G.h });
+      const cid = "inset-clip-" + ins.id;
+      defs.append("clipPath").attr("id", cid).append("rect").attr("width", G.w).attr("height", G.h);
+      ig.append("rect").attr("width", G.w).attr("height", G.h).attr("fill", TH().bg);
+      const geo = ig.append("g").attr("clip-path", `url(#${cid})`);
+      geo.selectAll("path").data(g.fc.features.filter((f) => path2(f))).join("path").attr("d", path2)
+        .attr("fill", (f) => { const v = valueFor(f.properties); return v == null ? noFill : scale.fill(v) || noFill; })
+        .attr("stroke", (f) => (f.properties.island ? st.outlineColor : "none"))
+        .attr("stroke-width", (f) => (f.properties.island ? Math.max(0.6, st.outlineWidth) : 0));
+      if (+st.borderWidth > 0) geo.append("path").attr("d", path2(g.inner)).attr("fill", "none")
+        .attr("stroke", st.borderColor).attr("stroke-opacity", TH().borderOpacity).attr("stroke-width", st.borderWidth).attr("stroke-linejoin", "round");
+      if (+st.outlineWidth > 0) geo.append("path").attr("d", path2(g.outer)).attr("fill", "none")
+        .attr("stroke", st.outlineColor).attr("stroke-width", st.outlineWidth).attr("stroke-linejoin", "round");
+      ig.append("rect").attr("width", G.w).attr("height", G.h).attr("fill", "none")
+        .attr("stroke", st.insetColor).attr("stroke-width", 1.3);
+      const cap = insetCaption(ins);
+      if (cap) {
+        const cg = ig.append("g").attr("transform", `translate(0,${-st.labelSize * 0.55})`);
+        textBlock(cg, [{ s: cap, w: 700 }], st.labelSize * 1.05, TH().text, "start");
+      }
+      const items = [];
+      for (const f of g.fc.features) {
+        if (f.properties.island) continue;
+        const [ax0, ay0] = anchorOf(S.level, f);
+        const ax = (ax0 - G.r.x) * G.k, ay = (ay0 - G.r.y) * G.k;
+        if (ax < 0 || ay < 0 || ax > G.w || ay > G.h) continue;
+        items.push({ f, key: ins.id + ":" + f.properties.code, ax, ay });
+      }
+      addLabels(ig, items);
+    });
+  }
+  function translateOf(el) {
+    const m = /translate\(([-\d.e]+),([-\d.e]+)\)/.exec(el.getAttribute("transform") || "");
+    return m ? [+m[1], +m[2]] : [0, 0];
+  }
+  // position of an element's local origin in SVG user units (sums ancestor translates)
+  function absOrigin(el) {
+    let x = 0, y = 0;
+    for (let n = el; n && n !== svg.node(); n = n.parentNode) { const [a, b] = translateOf(n); x += a; y += b; }
+    return [x, y];
+  }
+  function drawConnectors() {
+    svg.selectAll(".inset-conn").remove();
+    const M = svg.select(".inset-marks");
+    if (M.empty() || !S.set.insetConnect) return;
+    const clamp = (R, x, y) => [Math.max(R.x, Math.min(x, R.x + R.w)), Math.max(R.y, Math.min(y, R.y + R.h))];
+    svg.selectAll(".inset").each(function (d) {
+      const [bx, by] = translateOf(this);
+      const B = { x: bx, y: by, w: d.w, h: d.h }, A = d.r;
+      if (A.x < B.x + B.w && B.x < A.x + A.w && A.y < B.y + B.h && B.y < A.y + A.h) return; // overlapping
+      let p = clamp(A, B.x + B.w / 2, B.y + B.h / 2);
+      const q = clamp(B, p[0], p[1]);
+      p = clamp(A, q[0], q[1]);
+      M.append("line").attr("class", "inset-conn").attr("x1", p[0]).attr("y1", p[1]).attr("x2", q[0]).attr("y2", q[1])
+        .attr("stroke", S.set.insetColor).attr("stroke-width", 0.9);
+    });
+  }
+  function addDrawLayer() {
+    const layerRect = svg.append("rect").attr("class", "draw-layer").attr("width", W).attr("height", H).attr("fill", "transparent");
+    let p0, box;
+    layerRect.call(d3.drag()
+      .on("start", (e) => { p0 = d3.pointer(e.sourceEvent, svg.node()); box = svg.append("rect").attr("class", "draw-rect"); })
+      .on("drag", (e) => {
+        const p = d3.pointer(e.sourceEvent, svg.node());
+        box.attr("x", Math.min(p0[0], p[0])).attr("y", Math.min(p0[1], p[1]))
+          .attr("width", Math.abs(p[0] - p0[0])).attr("height", Math.abs(p[1] - p0[1]));
+      })
+      .on("end", (e) => {
+        const p = d3.pointer(e.sourceEvent, svg.node());
+        box.remove();
+        if (Math.abs(p[0] - p0[0]) < 8 || Math.abs(p[1] - p0[1]) < 8) return;
+        const nw = proj.invert([Math.min(p0[0], p[0]), Math.min(p0[1], p[1])]);
+        const se = proj.invert([Math.max(p0[0], p[0]), Math.max(p0[1], p[1])]);
+        addInset([nw[0], se[1], se[0], nw[1]], "");
+      }));
+  }
+  function setDrawing(on, noRender) {
+    S.drawing = on;
+    $("drawHint").hidden = !on;
+    $("map").classList.toggle("drawing", on);
+    $("insetDraw").classList.toggle("on", on);
+    if (on) select(null);
+    if (!noRender) render();
+  }
+  function renderInsetList() {
+    const box = $("insetList");
+    if (!box) return;
+    if (document.activeElement && box.contains(document.activeElement)) return; // don't rebuild while typing
+    box.innerHTML = "";
+    if (!S.set.insets.length) { box.innerHTML = `<p class="meta">${esc(t("insetNone"))}</p>`; return; }
+    S.set.insets.forEach((ins, i) => {
+      const el = document.createElement("div");
+      el.className = "inset-item";
+      el.innerHTML = `<label><span>${esc(t("insetCap"))} ${i + 1}</span><input type="text" value="${esc(insetCaption(ins))}"></label>
+        <button type="button" class="ghost sm">${esc(t("insetDel"))}</button>
+        <label class="w"><span>${esc(t("insetWidth"))}</span><input type="range" min="120" max="600" step="5" value="${ins.w}"></label>`;
+      const [cap, wr] = el.querySelectorAll("input");
+      cap.addEventListener("input", () => { ins.cap = cap.value; saveSettings(); render(); });
+      wr.addEventListener("input", () => { ins.w = +wr.value; saveSettings(); render(); });
+      el.querySelector("button").onclick = () => removeInset(ins.id);
+      el.addEventListener("mouseenter", () => select("I" + ins.id));
+      box.appendChild(el);
+    });
   }
 
   // multi-line text with optional halo and wrapping
@@ -652,7 +874,7 @@
     const halo = S.set.halo && anchor === "middle";
     // halos first, then text, so a halo never covers the line above it
     if (halo) all.forEach((ln, i) => g.append("text").attr("class", "halo").attr("x", 0).attr("y", y0 + i * lh).attr("text-anchor", anchor)
-      .attr("font-size", size).attr("font-weight", ln.w).attr("fill", "#fff").attr("stroke", "#fff")
+      .attr("font-size", size).attr("font-weight", ln.w).attr("fill", TH().halo).attr("stroke", TH().halo)
       .attr("stroke-width", Math.max(1.5, size * 0.22)).attr("stroke-linejoin", "round").text(ln.s));
     all.forEach((ln, i) => g.append("text").attr("x", 0).attr("y", y0 + i * lh).attr("text-anchor", anchor).attr("font-size", size)
       .attr("font-weight", ln.w).attr("fill", color).text(ln.s));
@@ -688,7 +910,7 @@
     const title = st.legendTitle || (S.table ? S.table.columns[+$("valCol").value] : "") || "";
     if (title) {
       const tl = wrap(title, sz * 1.05, 700, 260);
-      tl.forEach((s) => { lg.append("text").attr("y", y).attr("font-size", sz * 1.05).attr("font-weight", 700).attr("fill", "#111").text(s); y += sz * 1.3; });
+      tl.forEach((s) => { lg.append("text").attr("y", y).attr("font-size", sz * 1.05).attr("font-weight", 700).attr("fill", TH().text).text(s); y += sz * 1.3; });
       y += sz * 0.2;
     }
     const sw = sz * 2, sh = sz * 1.15, gap = sz * 0.42;
@@ -700,35 +922,36 @@
       const gr = svg.select("defs").append("linearGradient").attr("id", id).attr("x1", 0).attr("x2", 0).attr("y1", 1).attr("y2", 0);
       d3.range(0, 1.0001, 0.1).forEach((x) => gr.append("stop").attr("offset", x).attr("stop-color", scale.fill(scale.mn + (scale.mx - scale.mn) * x)));
       const bh = sz * 9;
-      lg.append("rect").attr("y", y - sz * 0.8).attr("width", sw * 0.6).attr("height", bh).attr("fill", `url(#${id})`).attr("stroke", "#888").attr("stroke-width", 0.5);
+      lg.append("rect").attr("y", y - sz * 0.8).attr("width", sw * 0.6).attr("height", bh).attr("fill", `url(#${id})`).attr("stroke", TH().swatch).attr("stroke-width", 0.5);
       [[scale.mx, 0], [(scale.mn + scale.mx) / 2, 0.5], [scale.mn, 1]].forEach(([v, f]) => {
-        lg.append("text").attr("x", sw * 0.6 + sz * 0.5).attr("y", y - sz * 0.8 + bh * f + sz * 0.35).attr("font-size", sz).attr("fill", "#222").text(fmtNum(v));
+        lg.append("text").attr("x", sw * 0.6 + sz * 0.5).attr("y", y - sz * 0.8 + bh * f + sz * 0.35).attr("font-size", sz).attr("fill", TH().legend).text(fmtNum(v));
       });
       y += bh + sz * 0.6;
     }
     if (anyMissing) items.push({ fill: S.set.noDataHatch ? "url(#nodata)" : S.set.noDataColor, label: tm("noDataLabel") });
     for (const it of items) {
-      lg.append("rect").attr("y", y - sh + sz * 0.22).attr("width", sw).attr("height", sh).attr("fill", it.fill).attr("stroke", "#777").attr("stroke-width", 0.5);
-      lg.append("text").attr("x", sw + sz * 0.55).attr("y", y).attr("font-size", sz).attr("fill", "#222").text(it.label);
+      lg.append("rect").attr("y", y - sh + sz * 0.22).attr("width", sw).attr("height", sh).attr("fill", it.fill).attr("stroke", TH().swatch).attr("stroke-width", 0.5);
+      lg.append("text").attr("x", sw + sz * 0.55).attr("y", y).attr("font-size", sz).attr("fill", TH().legend).text(it.label);
       y += sh + gap;
     }
   }
 
   function drawLeaders() {
-    const L = svg.select(".leaders");
-    if (L.empty()) return;
-    L.selectAll("*").remove();
-    if (!S.set.leader) return;
-    svg.selectAll(".lbl").each(function (d) {
-      const o = off(d.key);
-      const dist = Math.hypot(o.dx, o.dy);
-      if (dist < 16) return;
-      const bb = this.getBBox();
-      const x0 = d.ax + o.dx + bb.x, y0 = d.ay + o.dy + bb.y;
-      const tx = Math.max(x0, Math.min(d.ax, x0 + bb.width)), ty = Math.max(y0, Math.min(d.ay, y0 + bb.height));
-      L.append("line").attr("x1", d.ax).attr("y1", d.ay).attr("x2", tx).attr("y2", ty)
-        .attr("stroke", "#555").attr("stroke-width", 0.7).attr("pointer-events", "none");
-      L.append("circle").attr("cx", d.ax).attr("cy", d.ay).attr("r", 1.6).attr("fill", "#555").attr("pointer-events", "none");
+    svg.selectAll(".lbl-host").each(function () {
+      const L = d3.select(this).select(".leaders");
+      L.selectAll("*").remove();
+      if (!S.set.leader) return;
+      d3.select(this).selectAll(".lbl").each(function (d) {
+        const o = off(d.key);
+        const dist = Math.hypot(o.dx, o.dy);
+        if (dist < 16) return;
+        const bb = this.getBBox();
+        const x0 = d.ax + o.dx + bb.x, y0 = d.ay + o.dy + bb.y;
+        const tx = Math.max(x0, Math.min(d.ax, x0 + bb.width)), ty = Math.max(y0, Math.min(d.ay, y0 + bb.height));
+        L.append("line").attr("x1", d.ax).attr("y1", d.ay).attr("x2", tx).attr("y2", ty)
+          .attr("stroke", TH().leader).attr("stroke-width", 0.7).attr("pointer-events", "none");
+        L.append("circle").attr("cx", d.ax).attr("cy", d.ay).attr("r", 1.6).attr("fill", TH().leader).attr("pointer-events", "none");
+      });
     });
   }
 
@@ -744,7 +967,7 @@
   }
 
   // ---------------------------------------------------------------- drag + select
-  function keyScope(key) { return ["title", "legend", "note"].includes(key) ? "*" : S.level; }
+  function keyScope(key) { return isGlobalKey(key) ? "*" : S.level; }
   function bindDrag() {
     svg.selectAll(".movable").each(function (d) {
       const el = this;
@@ -762,6 +985,7 @@
           start[0] += e.dx; start[1] += e.dy;
           el.setAttribute("transform", `translate(${start[0]},${start[1]})`);
           if (d.ax != null) drawLeaders();
+          if (d.inset) drawConnectors();
           drawSelection();
         })
         .on("end", () => saveSettings()));
@@ -777,7 +1001,7 @@
       $("selName").textContent = el.empty() ? key : el.datum().name;
       const o = off(key, keyScope(key));
       $("selScale").value = o.s;
-      $("selHide").disabled = key === "HS" || key === "TS";
+      $("selHide").disabled = key === "HS" || key === "TS" || /^I[a-z0-9]+$/.test(key);
     }
     drawSelection();
   }
@@ -787,15 +1011,15 @@
     const el = svg.select(`.movable[data-key="${S.sel}"]`);
     if (el.empty()) return;
     const bb = el.node().getBBox();
-    const m = /translate\(([-\d.e]+),([-\d.e]+)\)/.exec(el.attr("transform"));
-    svg.append("rect").attr("class", "sel-box").attr("x", +m[1] + bb.x - 4).attr("y", +m[2] + bb.y - 3)
+    const [ox, oy] = absOrigin(el.node());
+    svg.append("rect").attr("class", "sel-box").attr("x", ox + bb.x - 4).attr("y", oy + bb.y - 3)
       .attr("width", bb.width + 8).attr("height", bb.height + 6);
   }
 
   // ---------------------------------------------------------------- export
   function exportSvgString(forRaster) {
     const node = svg.node().cloneNode(true);
-    node.querySelectorAll(".sel-box").forEach((n) => n.remove());
+    node.querySelectorAll(".sel-box, .draw-layer, .draw-rect").forEach((n) => n.remove());
     let vb = [0, 0, W, H];
     if (S.set.crop) {
       const bb = svg.select(".content").node().getBBox();
@@ -902,7 +1126,7 @@
         const cv = document.createElement("canvas");
         cv.width = p.w; cv.height = p.h;
         const ctx = cv.getContext("2d");
-        if (fmt === "jpg") { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, p.w, p.h); }
+        if (fmt === "jpg") { ctx.fillStyle = TH().bg; ctx.fillRect(0, 0, p.w, p.h); }
         ctx.drawImage(img, 0, 0, p.w, p.h);
         URL.revokeObjectURL(url);
         const mime = fmt === "jpg" ? "image/jpeg" : "image/png";
@@ -934,10 +1158,11 @@
   function buildPalettes() {
     const box = $("palettes");
     box.innerHTML = "";
-    for (const grp of ["seq", "div", "cat"]) for (const id of PALETTES[grp]) {
-      const cols = grp === "cat" ? d3["scheme" + id].slice(0, 6) : (d3["scheme" + id] && d3["scheme" + id][6]) || d3.quantize(d3["interpolate" + id], 6);
+    const groups = S.set.theme === "dark" ? ["darkSeq", "darkDiv", "seq", "div", "cat"] : ["seq", "div", "cat", "darkSeq", "darkDiv"];
+    for (const grp of groups) for (const id of PALETTES[grp]) {
+      const cols = grp === "cat" ? d3["scheme" + id].slice(0, 6) : CUSTOM[id] ? d3.quantize(interpOf(id), 6) : (d3["scheme" + id] && d3["scheme" + id][6]) || d3.quantize(d3["interpolate" + id], 6);
       const el = document.createElement("div");
-      el.className = "pal" + (S.set.palette === id ? " on" : "");
+      el.className = "pal" + (S.set.palette === id ? " on" : "") + (grp.startsWith("dark") ? " dk" : "");
       el.title = id;
       el.innerHTML = `<div class="sw">${cols.map((c) => `<i style="background:${c}"></i>`).join("")}</div><small>${id}</small>`;
       el.onclick = () => { S.set.palette = id; box.querySelectorAll(".pal").forEach((p) => p.classList.toggle("on", p.title === id)); changed(); };
@@ -954,6 +1179,7 @@
     ["decimals", "decimals", "num"], ["unit", "unit"], ["halo", "halo", "check"], ["leader", "leader", "check"],
     ["title", "title"], ["subtitle", "subtitle"], ["legendTitle", "legendTitle"], ["note", "note"],
     ["showLegend", "showLegend", "check"], ["legendSize", "legendSize", "num"], ["titleSize", "titleSize", "num"],
+    ["insetConnect", "insetConnect", "check"], ["insetHideMain", "insetHideMain", "check"], ["insetColor", "insetColor"],
     ["widthCm", "widthCm", "num"], ["dpi", "dpi", "num"], ["bg", "bg"], ["crop", "crop", "check"], ["fileName", "fileName"],
   ];
   const DATA_BIND = [["provKind", "provKind"], ["valType", "valType"], ["dupMethod", "dupMethod"], ["crossMethod", "crossMethod"]];
@@ -1001,7 +1227,14 @@
     $("selReset").onclick = () => { if (!S.sel) return; delete S.set.offsets[keyScope(S.sel)][S.sel]; changed(); select(S.sel); };
     $("resetAll").onclick = () => { S.set.offsets = {}; select(null); changed(); };
     $("downloadBtn").onclick = download;
+    $("theme").value = S.set.theme;
+    $("theme").addEventListener("change", (e) => setTheme(e.target.value));
+    $("insetDraw").onclick = () => setDrawing(!S.drawing);
+    document.querySelectorAll("[data-preset]").forEach((b) => {
+      b.onclick = () => { const P = PRESETS[b.dataset.preset]; addInset(P.b, "@" + P.cap); };
+    });
     document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && S.drawing) { setDrawing(false); return; }
       if (!S.sel || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
       const step = e.shiftKey ? 10 : 1;
       const m = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
@@ -1012,6 +1245,19 @@
       o.dx += m[0]; o.dy += m[1];
       saveSettings(); render();
     });
+  }
+  // switching style also resets the colours that only make sense on one background
+  function setTheme(th) {
+    S.set.theme = th === "dark" ? "dark" : "light";
+    Object.assign(S.set, THEME_DEFAULTS[S.set.theme]);
+    for (const [id, key, kind] of BIND) {
+      if (!(key in THEME_DEFAULTS[S.set.theme])) continue;
+      if (kind === "check") $(id).checked = !!S.set[key]; else $(id).value = S.set[key];
+    }
+    $("theme").value = S.set.theme;
+    document.body.classList.toggle("dark-map", S.set.theme === "dark");
+    buildPalettes();
+    changed();
   }
   function setUiLang(lang) {
     if (lang !== "vi" && lang !== "en") return;
@@ -1047,6 +1293,7 @@
     buildPalettes();
     wire();
     setType("csv");
+    document.body.classList.toggle("dark-map", S.set.theme === "dark");
     $("openFull").href = location.pathname + "?lang=" + S.ui;
     setLevel(S.level);
     if (q.get("demo") === "1") demoData();

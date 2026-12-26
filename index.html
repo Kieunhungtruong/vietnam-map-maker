@@ -35,6 +35,7 @@
     <div class="map-wrap" id="mapWrap">
       <svg id="map" xmlns="http://www.w3.org/2000/svg"></svg>
       <div class="tip" id="tip" hidden></div>
+      <div class="draw-hint" id="drawHint" data-i18n="insetDrawing" hidden></div>
     </div>
     <p class="hint" data-i18n="dragHint"></p>
   </section>
@@ -103,6 +104,11 @@
 
     <details open>
       <summary data-i18n="secColors">2. Màu</summary>
+      <div class="grid2">
+        <label class="full"><span data-i18n="theme">Kiểu nền</span>
+          <select id="theme"><option value="light" data-i18n="themeLight"></option><option value="dark" data-i18n="themeDark"></option></select></label>
+      </div>
+      <p class="meta" id="themeHint" data-i18n="themeHint"></p>
       <div class="palettes" id="palettes"></div>
       <div class="grid2">
         <label class="chk"><input type="checkbox" id="reverse"> <span data-i18n="reverse">Đảo màu</span></label>
@@ -158,6 +164,25 @@
         </div>
       </div>
       <button type="button" class="ghost sm" id="resetAll" data-i18n="resetAll">Đặt lại tất cả</button>
+    </details>
+
+    <details open id="insetPanel">
+      <summary data-i18n="secInsets">5. Khung phóng to</summary>
+      <p class="meta" data-i18n="insetHelp"></p>
+      <div class="row">
+        <button type="button" class="primary sm" id="insetDraw" data-i18n="insetDraw">Vẽ vùng trên bản đồ</button>
+      </div>
+      <div class="row presets"><span class="meta" data-i18n="insetPresets"></span>
+        <button type="button" class="ghost sm" data-preset="rrd" data-i18n="pRRD"></button>
+        <button type="button" class="ghost sm" data-preset="hcm" data-i18n="pHCM"></button>
+        <button type="button" class="ghost sm" data-preset="mekong" data-i18n="pMekong"></button>
+      </div>
+      <div id="insetList" class="inset-list"></div>
+      <div class="grid2">
+        <label class="chk full"><input type="checkbox" id="insetConnect" checked> <span data-i18n="insetConnect"></span></label>
+        <label class="chk full"><input type="checkbox" id="insetHideMain" checked> <span data-i18n="insetHideMain"></span></label>
+        <label><span data-i18n="insetColor"></span><input type="color" id="insetColor" value="#333333"></label>
+      </div>
     </details>
 
     <details>
