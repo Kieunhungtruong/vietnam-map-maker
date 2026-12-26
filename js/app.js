@@ -335,10 +335,16 @@
     const codes = new Set(tbl.map((r) => r[0]));
     return (IDX[sys] = { m, codes, tbl });
   }
+  // 3-digit province codes used by VHLSS 2004-2008 (and other GSO data of that era),
+  // mapped to today's 2-digit codes of the 63 provinces. 105 Hà Tây joined Hà Nội in 2008.
+  const OLD3 = { 101: "01", 103: "31", 104: "26", 105: "01", 106: "27", 107: "30", 109: "33", 111: "35", 113: "36", 115: "34", 117: "37", 201: "02", 203: "04", 205: "10", 207: "06", 209: "20", 211: "08", 213: "15", 215: "19", 217: "25", 221: "24", 225: "22", 301: "12", 302: "11", 303: "14", 305: "17", 401: "38", 403: "40", 405: "42", 407: "44", 409: "45", 411: "46", 501: "48", 503: "49", 505: "51", 507: "52", 509: "54", 511: "56", 601: "62", 603: "64", 605: "66", 606: "67", 607: "68", 701: "79", 705: "58", 707: "70", 709: "72", 711: "74", 713: "75", 715: "60", 717: "77", 801: "80", 803: "87", 805: "89", 807: "82", 809: "86", 811: "83", 813: "91", 815: "92", 816: "93", 817: "84", 819: "94", 821: "95", 823: "96" };
+  const old3 = (s) => { const m = /^(\d{3})(\.0+)?$/.exec(s); return m ? OLD3[m[1]] || null : null; };
   function matchOne(v, sys) {
     if (v == null || v === "") return null;
     const I = index(sys);
     const s = String(v).trim();
+    const o = old3(s);
+    if (o) return sys === "63" ? o : (REF.P63.find((r) => r[0] === o) || [])[4] || null;
     if (/^\d{1,2}(\.0+)?$/.test(s)) {
       const c = String(parseInt(s, 10)).padStart(2, "0");
       return I.codes.has(c) ? c : null;
@@ -348,6 +354,8 @@
   const ONLY63 = new Set(REF.P63.map((r) => r[0]).filter((c) => !REF.P34.find((r) => r[0] === c)));
   function detectSystem(col) {
     const vals = [...new Set(S.table.rows.map((r) => r[col]).filter((v) => v != null && v !== ""))];
+    // any VHLSS-style 3-digit code means the old 63-province system
+    if (vals.some((v) => old3(String(v).trim())) && vals.every((v) => old3(String(v).trim()) || /^\d{1,2}(\.0+)?$/.test(String(v).trim()))) return "63";
     const numeric = vals.filter((v) => /^\d{1,2}(\.0+)?$/.test(String(v).trim()));
     if (numeric.length >= 0.8 * vals.length && vals.length) {
       const codes = new Set(numeric.map((v) => String(parseInt(v, 10)).padStart(2, "0")));
@@ -435,6 +443,8 @@
     const missing = tbl.filter((r) => S.values.get(r[0]) == null).map((r) => r[1]);
     let html = `<div class="${missing.length ? "warn" : "ok"}">${t("matched")} ${have.length} ${t("of")} ${tbl.length} ${t("provinces")}` +
       ` · ${sys === "34" ? t("kindCode34") : t("kindCode63")}</div>` + info;
+    const n3 = new Set(rows.map((r) => String(r[pc] ?? "").trim()).filter(old3));
+    if (n3.size) html += `<div>${t("old3Info")}${n3.has("105") ? " " + t("old3HaTay") : ""}</div>`;
     if (dups) html += `<div class="warn">${dups} ${t("dupWarn")} ${t({ mean: "mMean", sum: "mSum", first: "mFirst", max: "mMax", min: "mMin" }[S.set.dupMethod])}.</div>`;
     if (unmatched.size) html += `<div class="bad">${t("unmatched")}: ${[...unmatched].slice(0, 15).map(esc).join(", ")}${unmatched.size > 15 ? "…" : ""}</div>`;
     if (missing.length && missing.length < tbl.length) html += `<div>${t("missingProv")}: ${missing.slice(0, 20).join(", ")}${missing.length > 20 ? "…" : ""}</div>`;
@@ -1456,8 +1466,8 @@
     $("selReset").onclick = () => { if (!S.sel) return; delete S.set.offsets[keyScope(S.sel)][S.sel]; changed(); select(S.sel); };
     $("resetAll").onclick = () => { S.set.offsets = {}; select(null); changed(); };
     $("downloadBtn").onclick = download;
-    $("theme").value = S.set.theme;
-    $("theme").addEventListener("change", (e) => setTheme(e.target.value));
+    syncThemeBtn();
+    $("theme").addEventListener("click", () => setTheme(S.set.theme === "dark" ? "light" : "dark"));
     $("insetDraw").onclick = () => setDrawing(!S.drawing);
     $("quickDownload").onclick = download;
     document.querySelectorAll(".rbtn[data-tab]").forEach((b) => { b.onclick = () => showTab(b.dataset.tab, true); });
@@ -1525,6 +1535,14 @@
     };
   }
   // switching style also resets the colours that only make sense on one background
+  // one button on the right bar: shows the moon on a light map, the sun on a dark one
+  function syncThemeBtn() {
+    const b = $("theme"), dark = S.set.theme === "dark";
+    b.querySelector(".ic-moon").style.display = dark ? "none" : "";
+    b.querySelector(".ic-sun").style.display = dark ? "" : "none";
+    const tip = t(dark ? "themeToLight" : "themeToDark");
+    b.title = tip; b.setAttribute("aria-label", tip); b.querySelector("span").textContent = tip;
+  }
   function setTheme(th) {
     S.set.theme = th === "dark" ? "dark" : "light";
     Object.assign(S.set, THEME_DEFAULTS[S.set.theme]);
@@ -1532,7 +1550,7 @@
       if (!(key in THEME_DEFAULTS[S.set.theme])) continue;
       if (kind === "check") $(id).checked = !!S.set[key]; else $(id).value = S.set[key];
     }
-    $("theme").value = S.set.theme;
+    syncThemeBtn();
     document.body.classList.toggle("dark-map", S.set.theme === "dark");
     buildPalettes();
     changed();
@@ -1540,6 +1558,7 @@
   function setUiLang(lang) {
     if (lang !== "vi" && lang !== "en") return;
     S.ui = lang;
+    setTimeout(syncThemeBtn);
     const oldDefault = I18N[S.set.mapLang].noteDefault;
     if (S.set.mapLang !== S.ui) {
       S.set.mapLang = S.ui; $("mapLang").value = S.ui;

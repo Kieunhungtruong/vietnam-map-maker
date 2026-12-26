@@ -2,6 +2,10 @@
 window.VNMAP_I18N = {
   vi: {
     appTitle: "Vẽ bản đồ Việt Nam theo tỉnh",
+    themeToDark: "Chuyển sang nền tối",
+    themeToLight: "Chuyển sang nền sáng",
+    old3Info: "Có mã tỉnh 3 chữ số kiểu VHLSS 2004–2008 (101 Hà Nội … 823 Cà Mau); đã quy về mã 2 chữ số của 63 tỉnh.",
+    old3HaTay: "Mã 105 (Hà Tây) được gộp vào Hà Nội như sau năm 2008.",
     snipBtn: "Phóng to một vùng: kéo chuột (hoặc đặt hai ngón tay) khoanh vùng, rồi kéo khung sang một bên",
     showCommunes: "Hiện ranh giới xã khi phóng to (dữ liệu HDX 2025, chi tiết hơn khi phóng)",
     valName: "Tên hiển thị của chỉ số (dùng cho chú giải)",
@@ -157,6 +161,10 @@ window.VNMAP_I18N = {
   },
   en: {
     appTitle: "Vietnam province map maker",
+    themeToDark: "Switch to dark map",
+    themeToLight: "Switch to light map",
+    old3Info: "3-digit province codes as in VHLSS 2004–2008 (101 Ha Noi … 823 Ca Mau) were converted to the 2-digit codes of the 63 provinces.",
+    old3HaTay: "Code 105 (Ha Tay) is merged into Ha Noi, as after 2008.",
     snipBtn: "Zoom inset: drag (or place two fingers) around an area, then drag the frame aside",
     showCommunes: "Show commune boundaries when zoomed in (HDX 2025, more detail as you zoom)",
     valName: "Display name of the indicator (used in the legend)",

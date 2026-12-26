@@ -49,6 +49,7 @@ Công cụ **tự nhận cột tỉnh và cột giá trị**, rồi báo ngay s�
 
 - **Tên tỉnh** viết có dấu hay không dấu, có hay không "Tỉnh"/"Thành phố"/"TP." đều được: `Thừa Thiên Huế`, `thua thien hue`, `TP.HCM`, `Ho Chi Minh City`…
 - **Mã tỉnh** theo danh mục của Tổng cục Thống kê (GSO): `1`, `01`, `79`… Vì mã cũ và mã mới trùng nhau một phần (ví dụ 15 là Yên Bái trong hệ 63 tỉnh nhưng là Lào Cai trong hệ 34), hãy kiểm tra ô **Dữ liệu theo hệ** và đổi nếu công cụ đoán sai.
+- **Mã tỉnh 3 chữ số kiểu VHLSS 2004–2008** (`101` Hà Nội, `103` Hải Phòng, … `823` Cà Mau) được nhận luôn và quy về mã 2 chữ số của 63 tỉnh; `105` Hà Tây gộp vào Hà Nội như sau năm 2008. Một cột trộn cả mã 3 chữ số (các đợt cũ) và mã 2 chữ số (các đợt sau) cũng được; dùng **Lọc theo cột** để chọn năm.
 - **Dữ liệu 63 tỉnh cũ, vẽ bản đồ 34 tỉnh:** công cụ tự gộp theo bảng chuyển đổi [`data/crosswalk_63_34.csv`](data/crosswalk_63_34.csv). Bạn chọn gộp bằng *trung bình, tổng, lớn nhất* hoặc *nhỏ nhất*. Với tỷ lệ (%), trung bình đơn giản **không** có trọng số dân số. Nếu cần chính xác, hãy tự tính lại theo 34 tỉnh rồi tải lên.
 - **Dữ liệu bảng (nhiều năm):** dùng **Lọc theo cột** để chọn một năm.
 - **Tên hiển thị của chỉ số:** chú giải và ô thông tin không dùng tên biến (`thu_nhap_bq`) mà dùng tên đọc được. Nếu file Stata có *variable label*, công cụ lấy nhãn đó; nếu không, dấu `_` được đổi thành khoảng trắng. Sửa lại trong ô **Tên hiển thị của chỉ số**.
@@ -63,7 +64,7 @@ Công cụ **tự nhận cột tỉnh và cột giá trị**, rồi báo ngay s�
 - **Chia lớp:** phân vị, khoảng đều, ngắt tự nhiên (Jenks), tự nhập ngưỡng, hoặc tô liên tục.
 - **Ô không có dữ liệu:** màu xám, có thể thêm gạch chéo.
 - **Đường viền:** màu và độ dày của viền tỉnh và viền ngoài.
-- **Kiểu nền: sáng hoặc tối.** Nền sáng cho bài báo, bản in. **Nền tối** cho slide, màn hình lớn hay chủ đề nặng nề: giá trị thấp dùng màu tối để chìm vào nền, giá trị cao sáng rực để nổi lên, viền tỉnh mảnh và mờ để không lấn màu dữ liệu. Các thang màu có viền vàng (DkLime, DkMagenta, DkCyan, DkAmber, DkViolet; phân kỳ DkBlueGold, DkCyanPink có tâm xám tối) được thiết kế riêng cho nền tối. Đổi kiểu nền sẽ đặt lại màu viền, màu chữ, màu ô trống cho hợp nền mới.
+- **Nền sáng hoặc tối:** bấm nút mặt trăng / mặt trời ở cuối thanh bên phải. Nền sáng cho bài báo, bản in. **Nền tối** cho slide, màn hình lớn hay chủ đề nặng nề: giá trị thấp dùng màu tối để chìm vào nền, giá trị cao sáng rực để nổi lên, viền tỉnh mảnh và mờ để không lấn màu dữ liệu. Các thang màu có viền vàng (DkLime, DkMagenta, DkCyan, DkAmber, DkViolet; phân kỳ DkBlueGold, DkCyanPink có tâm xám tối) được thiết kế riêng cho nền tối. Đổi kiểu nền sẽ đặt lại màu viền, màu chữ, màu ô trống cho hợp nền mới.
 
 ![Nhãn](docs/img/vi-04-labels.png)
 
@@ -200,6 +201,7 @@ Pick a file type: **CSV/TXT**, **Excel**, **Stata .dta** (versions 8–18, value
 
 - Names work with or without Vietnamese diacritics and prefixes (`Thừa Thiên Huế`, `thua thien hue`, `TP.HCM`, `Ho Chi Minh City`).
 - GSO codes overlap between the old and new systems (15 is Yen Bai among the 63 but Lao Cai among the 34), so check **Data uses** if the guess is wrong.
+- **3-digit codes as in VHLSS 2004–2008** (`101` Ha Noi … `823` Ca Mau) are recognised and converted to the 2-digit codes of the 63 provinces; `105` Ha Tay is merged into Ha Noi, as after 2008. A column mixing 3-digit (early waves) and 2-digit codes works too.
 - **Data for the old 63 provinces** is combined into the 34 new ones with [`data/crosswalk_63_34.csv`](data/crosswalk_63_34.csv), by mean, sum, max or min. A plain mean of rates is **not** population-weighted.
 - **Panel data:** use **Filter by column** to pick one year.
 - **Indicator display name:** the legend and tooltip use a readable name, not the variable name. A Stata *variable label* is used when present; otherwise underscores become spaces. Edit it in **Display name of the indicator**.
@@ -212,7 +214,7 @@ Pick a file type: **CSV/TXT**, **Excel**, **Stata .dta** (versions 8–18, value
 - **Palettes:** sequential, diverging and categorical; reversible. **Fill style:** colour, greyscale, or **hatching** for black-and-white print.
 - **Classes:** quantiles, equal intervals, Jenks natural breaks, custom breaks, or continuous.
 - **Map language:** Vietnamese or English. **Labels:** name, value, or both, with decimals and a unit.
-- **Light or dark style.** The dark style is for slides and screens: low values are dark and sink into the background, high values are bright, and province borders are thin and translucent. Ramps outlined in gold (DkLime, DkMagenta, DkCyan, DkAmber, DkViolet; diverging DkBlueGold and DkCyanPink with a dark grey centre) are made for it.
+- **Light or dark map:** the moon / sun button at the bottom of the right bar. The dark style is for slides and screens: low values are dark and sink into the background, high values are bright, and province borders are thin and translucent. Ramps outlined in gold (DkLime, DkMagenta, DkCyan, DkAmber, DkViolet; diverging DkBlueGold and DkCyanPink with a dark grey centre) are made for it.
 - **Drag any label, the title or the legend** so nothing overlaps. Click one to resize it, hide it or reset it; arrow keys nudge it. Leader lines are drawn automatically for moved labels.
 
 ![Dragging labels](docs/img/en-05-map-labels.png)
