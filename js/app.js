@@ -147,7 +147,7 @@
   const THEMES = {
     light: { bg: "#ffffff", text: "#111111", text2: "#444444", note: "#555555", legend: "#222222", halo: "#ffffff", island: "#333333",
       leader: "#555555", swatch: "#777777", hatchBg: "#ffffff", hatchInk: "#111111", borderOpacity: 1 },
-    dark: { bg: "#1d1f22", text: "#f2f2f2", text2: "#c9c9c9", note: "#a9adb1", legend: "#e6e6e6", halo: "#1d1f22", island: "#d4d4d4",
+    dark: { bg: "#18191c", text: "#f2f2f2", text2: "#c9c9c9", note: "#a9adb1", legend: "#e6e6e6", halo: "#18191c", island: "#d4d4d4",
       leader: "#a0a4a8", swatch: "#5a5e63", hatchBg: "#2a2d31", hatchInk: "#dcdcdc", borderOpacity: 0.35 },
   };
   const THEME_DEFAULTS = {
@@ -574,7 +574,7 @@
     const g = layer(S.level);
     if (!g) return;
     svg.selectAll("*").remove();
-    svg.attr("viewBox", `0 0 ${W} ${H}`).attr("font-family", "NotoSans, sans-serif");
+    svg.style("aspect-ratio", `${W} / ${H}`).attr("viewBox", `0 0 ${W} ${H}`).attr("font-family", "NotoSans, sans-serif");
     const defs = svg.append("defs");
     svg.append("rect").attr("class", "bg").attr("width", W).attr("height", H).attr("fill", TH().bg);
     const scale = buildScale();
@@ -730,6 +730,7 @@
     saveSettings();
     render();
     select("I" + ins.id);
+    liftInset(ins);
     return ins;
   }
   function removeInset(id) {
@@ -789,7 +790,7 @@
     });
   }
   function translateOf(el) {
-    const m = /translate\(([-\d.e]+),([-\d.e]+)\)/.exec(el.getAttribute("transform") || "");
+    const m = /translate\(\s*([-\d.e]+)[,\s]+([-\d.e]+)\s*\)/.exec(el.getAttribute("transform") || "");
     return m ? [+m[1], +m[2]] : [0, 0];
   }
   // position of an element's local origin in SVG user units (sums ancestor translates)
@@ -814,24 +815,57 @@
         .attr("stroke", S.set.insetColor).attr("stroke-width", 0.9);
     });
   }
+  // Snipping-tool style: the whole map dims, the dragged rectangle stays clear with its size
+  // shown, and on release the cut-out lifts off and slides to its frame
   function addDrawLayer() {
+    const full = `M0,0H${W}V${H}H0Z`;
+    const g = svg.append("g").attr("class", "snip").attr("pointer-events", "none");
+    const dim = g.append("path").attr("fill", "rgba(8,10,14,.55)").attr("fill-rule", "evenodd").attr("d", full);
+    const box = g.append("rect").attr("fill", "none").attr("stroke", "#fff").attr("stroke-width", 1.4).attr("display", "none");
+    const handles = g.append("g").attr("display", "none");
+    for (let i = 0; i < 4; i++) handles.append("rect").attr("width", 7).attr("height", 7).attr("fill", "#fff").attr("stroke", "#222").attr("stroke-width", 0.8);
+    const sizeTag = g.append("g").attr("display", "none");
+    const tagBg = sizeTag.append("rect").attr("rx", 3).attr("fill", "rgba(8,10,14,.85)");
+    const tagTx = sizeTag.append("text").attr("fill", "#fff").attr("font-size", 12).attr("font-weight", 600);
     const layerRect = svg.append("rect").attr("class", "draw-layer").attr("width", W).attr("height", H).attr("fill", "transparent");
-    let p0, box;
+    let p0, sel;
+    const km = (a, b2) => Math.round(d3.geoDistance(proj.invert(a), proj.invert(b2)) * 6371);
     layerRect.call(d3.drag()
-      .on("start", (e) => { p0 = d3.pointer(e.sourceEvent, svg.node()); box = svg.append("rect").attr("class", "draw-rect"); })
+      .on("start", (e) => { p0 = d3.pointer(e.sourceEvent, svg.node()); })
       .on("drag", (e) => {
         const p = d3.pointer(e.sourceEvent, svg.node());
-        box.attr("x", Math.min(p0[0], p[0])).attr("y", Math.min(p0[1], p[1]))
-          .attr("width", Math.abs(p[0] - p0[0])).attr("height", Math.abs(p[1] - p0[1]));
+        const x = Math.max(0, Math.min(p0[0], p[0])), y = Math.max(0, Math.min(p0[1], p[1]));
+        const w = Math.min(W, Math.max(p0[0], p[0])) - x, h = Math.min(H, Math.max(p0[1], p[1])) - y;
+        sel = { x, y, w, h };
+        dim.attr("d", `${full}M${x},${y}h${w}v${h}h${-w}Z`);
+        box.attr("display", null).attr("x", x).attr("y", y).attr("width", w).attr("height", h);
+        handles.attr("display", null).selectAll("rect").each(function (_, i) {
+          d3.select(this).attr("x", x + (i % 2) * w - 3.5).attr("y", y + (i > 1 ? h : 0) - 3.5);
+        });
+        const label = `${km([x, y + h / 2], [x + w, y + h / 2])} × ${km([x + w / 2, y], [x + w / 2, y + h])} km`;
+        tagTx.text(label).attr("x", x + 7).attr("y", y - 9);
+        const tw = tagTx.node().getComputedTextLength();
+        tagBg.attr("x", x).attr("y", y - 24).attr("width", tw + 14).attr("height", 20);
+        sizeTag.attr("display", null).attr("transform", y < 30 ? `translate(0,${h + 30})` : null);
       })
-      .on("end", (e) => {
-        const p = d3.pointer(e.sourceEvent, svg.node());
-        box.remove();
-        if (Math.abs(p[0] - p0[0]) < 8 || Math.abs(p[1] - p0[1]) < 8) return;
-        const nw = proj.invert([Math.min(p0[0], p[0]), Math.min(p0[1], p[1])]);
-        const se = proj.invert([Math.max(p0[0], p[0]), Math.max(p0[1], p[1])]);
+      .on("end", () => {
+        if (!sel || sel.w < 8 || sel.h < 8) { sel = null; dim.attr("d", full); box.attr("display", "none"); handles.attr("display", "none"); sizeTag.attr("display", "none"); return; }
+        const nw = proj.invert([sel.x, sel.y]);
+        const se = proj.invert([sel.x + sel.w, sel.y + sel.h]);
         addInset([nw[0], se[1], se[0], nw[1]], "");
       }));
+  }
+  // the new frame starts exactly over the area it shows, then lifts and slides to its spot
+  function liftInset(ins) {
+    const el = svg.select(`.inset[data-key="I${ins.id}"]`);
+    if (el.empty() || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const G = insetGeom(ins), r0 = regionRect(ins.b);
+    const final = el.attr("transform");
+    svg.selectAll(".inset-conn, .sel-box").attr("opacity", 0);
+    el.raise().attr("transform", `translate(${r0.x},${r0.y}) scale(${r0.w / G.w})`)
+      .style("filter", "drop-shadow(0 8px 16px rgba(0,0,0,.45))")
+      .transition().delay(140).duration(560).ease(d3.easeCubicInOut).attr("transform", final)
+      .on("end", () => { el.attr("transform", final).style("filter", null); svg.selectAll(".inset-conn").attr("opacity", null); drawSelection(); });
   }
   function setDrawing(on, noRender) {
     S.drawing = on;
@@ -959,7 +993,7 @@
     const p = f.properties;
     const v = p.island ? null : S.values.get(p.code);
     const tip = $("tip");
-    const rect = $("mapWrap").getBoundingClientRect();
+    const rect = $("canvas").getBoundingClientRect();
     tip.hidden = false;
     tip.style.left = e.clientX - rect.left + "px";
     tip.style.top = e.clientY - rect.top + "px";
@@ -975,7 +1009,7 @@
       d3.select(el).call(d3.drag()
         .clickDistance(3)
         .on("start", (e) => {
-          const m = /translate\(([-\d.e]+),([-\d.e]+)\)/.exec(el.getAttribute("transform"));
+          const m = /translate\(\s*([-\d.e]+)[,\s]+([-\d.e]+)\s*\)/.exec(el.getAttribute("transform"));
           start = [+m[1], +m[2]];
           select(d.key);
         })
@@ -992,7 +1026,7 @@
     });
     svg.on("click", (e) => { if (e.target === svg.node() || e.target.classList.contains("bg") || e.target.classList.contains("unit")) select(null); });
   }
-  function select(key) {
+  function select(key, quiet) {
     S.sel = key;
     const box = $("selBox");
     box.hidden = !key;
@@ -1002,6 +1036,9 @@
       const o = off(key, keyScope(key));
       $("selScale").value = o.s;
       $("selHide").disabled = key === "HS" || key === "TS" || /^I[a-z0-9]+$/.test(key);
+      if (quiet) { /* keep the current tab */ }
+      else if (/^I[a-z0-9]+$/.test(key)) { if (!isOpen("insets")) showTab("insets"); }
+      else if (!isOpen("labels")) showTab("labels");
     }
     drawSelection();
   }
@@ -1019,7 +1056,7 @@
   // ---------------------------------------------------------------- export
   function exportSvgString(forRaster) {
     const node = svg.node().cloneNode(true);
-    node.querySelectorAll(".sel-box, .draw-layer, .draw-rect").forEach((n) => n.remove());
+    node.querySelectorAll(".sel-box, .draw-layer, .draw-rect, .snip").forEach((n) => n.remove());
     let vb = [0, 0, W, H];
     if (S.set.crop) {
       const bb = svg.select(".content").node().getBBox();
@@ -1089,7 +1126,7 @@
   }
   async function download() {
     const btn = $("downloadBtn");
-    btn.disabled = true;
+    btn.disabled = true; $("quickDownload").disabled = true;
     const prevSel = S.sel; select(null);
     try {
       const fmt = S.set.fmt;
@@ -1138,8 +1175,8 @@
       console.error(e);
       alert("Export failed: " + e.message);
     } finally {
-      btn.disabled = false;
-      select(prevSel);
+      btn.disabled = false; $("quickDownload").disabled = false;
+      select(prevSel, true);
     }
   }
 
@@ -1148,6 +1185,8 @@
     document.documentElement.lang = S.ui;
     document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
     document.querySelectorAll("[data-i18n-ph]").forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
+    document.querySelectorAll("[data-i18n-title]").forEach((el) => { el.title = t(el.dataset.i18nTitle); });
+    document.querySelectorAll(".rbtn").forEach((el) => { const sp = el.querySelector("span[data-i18n]"); if (sp) el.title = t(sp.dataset.i18n); });
     d3.selectAll("#uiLang button").classed("on", function () { return this.dataset.v === S.ui; });
     const has63 = !!LAYERS["63"];
     const b63 = document.querySelector('#levelSeg button[data-v="63"]');
@@ -1230,6 +1269,11 @@
     $("theme").value = S.set.theme;
     $("theme").addEventListener("change", (e) => setTheme(e.target.value));
     $("insetDraw").onclick = () => setDrawing(!S.drawing);
+    $("quickDownload").onclick = download;
+    document.querySelectorAll(".rbtn[data-tab]").forEach((b) => { b.onclick = () => showTab(b.dataset.tab, true); });
+    document.querySelectorAll("[data-close]").forEach((b) => { b.onclick = () => closeSide(b.dataset.close); });
+    $("railExpand").onclick = () => document.querySelectorAll(".rail").forEach((r) => r.classList.toggle("wide"));
+    setupZoom();
     document.querySelectorAll("[data-preset]").forEach((b) => {
       b.onclick = () => { const P = PRESETS[b.dataset.preset]; addInset(P.b, "@" + P.cap); };
     });
@@ -1245,6 +1289,50 @@
       o.dx += m[0]; o.dy += m[1];
       saveSettings(); render();
     });
+  }
+  // ---------------------------------------------------------------- tabs
+  // Map Viewer-style chrome: a rail of icons on each side opens one panel on that side
+  const openTabs = { left: null, right: null };
+  const sideOf = (tab) => document.querySelector(`.pane[data-tab="${tab}"]`).closest(".side").id.replace("side-", "");
+  const isOpen = (tab) => Object.values(openTabs).includes(tab);
+  function showTab(tab, toggle) {
+    const side = sideOf(tab);
+    if (toggle && openTabs[side] === tab) return closeSide(side);
+    openTabs[side] = tab;
+    // on narrow screens only one panel floats over the map at a time
+    if (matchMedia("(max-width: 900px)").matches) closeSide(side === "left" ? "right" : "left", true);
+    $("side-" + side).hidden = false;
+    document.querySelectorAll(`#side-${side} .pane`).forEach((p) => p.classList.toggle("on", p.dataset.tab === tab));
+    syncRails();
+  }
+  function closeSide(side, quiet) {
+    openTabs[side] = null;
+    $("side-" + side).hidden = true;
+    if (!quiet) syncRails();
+  }
+  function syncRails() {
+    document.querySelectorAll(".rbtn[data-tab]").forEach((b) => b.classList.toggle("on", isOpen(b.dataset.tab)));
+  }
+
+  // view-only zoom and pan of the preview (exports always use the whole map)
+  let zoomer;
+  function setupZoom() {
+    const wrap = d3.select("#mapWrap");
+    zoomer = d3.zoom().scaleExtent([1, 10])
+      .filter((e) => !S.drawing && !e.target.closest(".movable") && (e.type === "wheel" || e.type === "dblclick" || (!e.button && !e.ctrlKey)))
+      .on("zoom", (e) => {
+        const tr = e.transform;
+        $("zoomer").style.transform = tr.k === 1 && !tr.x && !tr.y ? "" : `translate(${tr.x}px,${tr.y}px) scale(${tr.k})`;
+        $("mapWrap").style.cursor = tr.k > 1 ? "grab" : "default";
+      });
+    wrap.call(zoomer).on("dblclick.zoom", null);
+    $("zoomIn").onclick = () => wrap.transition().duration(250).call(zoomer.scaleBy, 1.6);
+    $("zoomOut").onclick = () => wrap.transition().duration(250).call(zoomer.scaleBy, 1 / 1.6);
+    $("zoomHome").onclick = () => wrap.transition().duration(250).call(zoomer.transform, d3.zoomIdentity);
+    $("zoomFull").onclick = () => {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else document.documentElement.requestFullscreen?.().catch(() => {});
+    };
   }
   // switching style also resets the colours that only make sense on one background
   function setTheme(th) {
@@ -1293,6 +1381,9 @@
     buildPalettes();
     wire();
     setType("csv");
+    const narrow = matchMedia("(max-width: 900px)").matches;
+    if (q.get("tab")) showTab(q.get("tab"));
+    else if (!narrow) { showTab("data"); if (innerWidth >= 1300) showTab("colors"); }
     document.body.classList.toggle("dark-map", S.set.theme === "dark");
     $("openFull").href = location.pathname + "?lang=" + S.ui;
     setLevel(S.level);

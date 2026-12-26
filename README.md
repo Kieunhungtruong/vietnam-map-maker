@@ -2,7 +2,7 @@
 
 **Dùng ngay, không cần cài đặt:** **[portfolio.kieunhungtruong.com/demos/vietnam-map](https://portfolio.kieunhungtruong.com/demos/vietnam-map/)**
 
-Công cụ miễn phí để vẽ **bản đồ tô màu theo tỉnh** (choropleth) cho Việt Nam, xuất hình sắc nét để đưa thẳng vào bài báo, luận văn, báo cáo. Có bản đồ **34 tỉnh, thành phố** (từ 1/7/2025) và **63 tỉnh, thành phố** (trước 1/7/2025), chuyển qua lại bằng một nút; cả hai luôn hiển thị **quần đảo Hoàng Sa và quần đảo Trường Sa**. Tất cả chạy trong trình duyệt: **dữ liệu của bạn không được gửi đi đâu**.
+Công cụ miễn phí để vẽ **bản đồ tô màu theo tỉnh** (choropleth) cho Việt Nam, xuất hình sắc nét để đưa thẳng vào bài báo, luận văn, báo cáo. Có bản đồ **34 tỉnh, thành phố** (từ 1/7/2025) và **63 tỉnh, thành phố** (trước 1/7/2025), chuyển qua lại bằng một nút; cả hai luôn hiển thị **quần đảo Hoàng Sa và quần đảo Trường Sa**. Dữ liệu được xử lý ngay trên máy của bạn, **không tải lên máy chủ nào**.
 
 *[English below](#english)*
 
@@ -15,6 +15,13 @@ Công cụ miễn phí để vẽ **bản đồ tô màu theo tỉnh** (chorople
 ## Cách dùng nhanh (3 bước)
 
 ![Giao diện](docs/img/vi-01-overview.png)
+
+Giao diện bố trí như một trình xem bản đồ: bản đồ ở giữa, hai thanh biểu tượng ở hai bên, bấm biểu tượng nào thì bảng tương ứng mở ra (bấm lại hoặc bấm × để đóng).
+
+- **Thanh bên trái (nội dung):** ⊕ Dữ liệu · ▣ Khung phóng to · T Tiêu đề, chú giải · ⤓ Xuất hình. Nút » ở dưới cùng hiện tên các biểu tượng.
+- **Thanh bên phải (trình bày):** 💧 Màu và phân lớp · Đường viền · Aa Nhãn.
+- **Thanh trên:** chọn **34 tỉnh / 63 tỉnh**, ngôn ngữ **VI / EN**, và nút **Tải hình xuống**.
+- **Góc dưới bên phải bản đồ:** phóng to, thu nhỏ, xem toàn bộ, toàn màn hình. Cuộn chuột cũng phóng to được. Phần này **chỉ để xem cho rõ**; hình tải về luôn là toàn bộ bản đồ.
 
 ### Bước 1. Chuẩn bị dữ liệu và tải lên
 
@@ -66,17 +73,17 @@ Công cụ **tự nhận cột tỉnh và cột giá trị**, rồi báo ngay s�
 
 #### Khung phóng to một vùng
 
-Đồng bằng sông Hồng hay TP. Hồ Chí Minh có nhiều tỉnh nhỏ, nhãn dễ dính nhau. Mục **5. Khung phóng to** đặt vùng đó vào một khung riêng, phóng to ngay trên bản đồ:
+Đồng bằng sông Hồng hay TP. Hồ Chí Minh có nhiều tỉnh nhỏ, nhãn dễ dính nhau. Bảng **Khung phóng to** (thanh trái) đặt vùng đó vào một khung riêng, phóng to ngay trên bản đồ:
 
 <p align="center"><img src="docs/img/vi-07-inset-panel.png" width="32%" alt="Mục khung phóng to"> <img src="docs/img/vi-07-insets.png" width="62%" alt="Bản đồ 63 tỉnh với hai khung phóng to"></p>
 
-1. Bấm một **vùng có sẵn** (Đồng bằng sông Hồng, TP. Hồ Chí Minh và lân cận, Đồng bằng sông Cửu Long), hoặc bấm **Vẽ vùng trên bản đồ** rồi kéo chuột khoanh vùng bạn muốn (Esc để huỷ).
+1. Bấm một **vùng có sẵn** (Đồng bằng sông Hồng, TP. Hồ Chí Minh và lân cận, Đồng bằng sông Cửu Long), hoặc bấm **Vẽ vùng trên bản đồ** và khoanh vùng như khi cắt màn hình: bản đồ tối lại, kéo chuột vẽ một hình chữ nhật (có hiện kích thước theo km), thả chuột thì vùng đó nhấc lên và trượt ra thành khung phóng to. Esc để huỷ.
 2. **Kéo khung** (bấm vào chỗ trống trong khung) tới chỗ trống trên bản đồ. Chỉnh **Độ rộng** và **Tên khung** trong danh sách; nút **Xoá** để bỏ khung.
 3. Nhãn trong khung kéo, đổi cỡ, ẩn được như nhãn thường. Mặc định nhãn của vùng đó trên bản đồ chính được ẩn đi và có đường nối từ vùng tới khung; bỏ chọn nếu không cần.
 
 Khung được giữ nguyên khi tải về PNG, JPG, PDF hay SVG, và được nhớ khi bạn mở lại trang hoặc chuyển giữa 34 và 63 tỉnh.
 
-Mục **6. Tiêu đề, chú giải, ghi chú** dùng để thêm tiêu đề, phụ đề, tên chú giải và dòng ghi chú nguồn dưới bản đồ.
+Bảng **Tiêu đề, chú giải** (thanh trái) dùng để thêm tiêu đề, phụ đề, tên chú giải và dòng ghi chú nguồn dưới bản đồ.
 
 ### Bước 3. Xuất hình
 
@@ -96,7 +103,7 @@ Nhập **chiều rộng theo cm** đúng cỡ hình trong bài (thường 8 cm c
 ## Về ranh giới và Hoàng Sa, Trường Sa
 
 - **34 tỉnh, thành phố:** ranh giới hành chính cấp tỉnh do **Cục Đo đạc, Bản đồ và Thông tin địa lý Việt Nam** cung cấp, phát hành qua [OCHA/HDX](https://data.humdata.org/dataset/cod-ab-vnm) theo giấy phép **CC BY-IGO**. Đường biên đã được làm gọn (khoảng 3% số điểm) cho nhẹ, đủ chi tiết cho hình cỡ trang A4.
-- **Hoàng Sa và Trường Sa luôn được vẽ** và ghi tên ("Quần đảo Hoàng Sa (Đà Nẵng)", "Quần đảo Trường Sa (Khánh Hòa)"). Mặc định hai quần đảo được tô theo màu tỉnh quản lý; bỏ chọn ở mục 2 nếu muốn để trống. Tên quần đảo không thể ẩn.
+- **Hoàng Sa và Trường Sa luôn được vẽ** và ghi tên ("Quần đảo Hoàng Sa (Đà Nẵng)", "Quần đảo Trường Sa (Khánh Hòa)"). Mặc định hai quần đảo được tô theo màu tỉnh quản lý; bỏ chọn trong bảng Màu nếu muốn để trống. Tên quần đảo không thể ẩn.
   - Lưu ý về dữ liệu: polygon Trường Sa trong bộ dữ liệu gốc chỉ gồm 12 đảo, đá ở cụm phía bắc (khoảng 9,7–11,1° Bắc). Công cụ vẽ đúng như dữ liệu gốc và không tự thêm đảo.
 - **63 tỉnh (trước 1/7/2025):** được **dựng lại từ chính bộ dữ liệu HDX năm 2025 ở cấp xã** (khoảng 3.300 xã, phường), bằng cách gom các xã về tỉnh cũ của chúng. Nhờ vậy đường bờ biển, biên giới và hai quần đảo của bản 63 tỉnh trùng khít với bản 34 tỉnh, và mỗi tỉnh cũ nằm gọn trong tỉnh mới mà nó được sáp nhập vào. Mỗi xã được gán cho tỉnh cũ chiếm phần lớn diện tích của xã đó (chỉ xét các tỉnh cũ đã hợp thành tỉnh mới của xã). Vì ranh giới xã sau sắp xếp không luôn trùng ranh giới tỉnh cũ, một số xã nằm vắt qua hai tỉnh cũ sẽ thuộc trọn về một bên; đây là bản đồ để trình bày số liệu, không phải bản đồ địa chính. Kiểm tra: diện tích từng tỉnh dựng lại lệch trung vị 0,6% so với số liệu chính thức. Đà Nẵng và Khánh Hòa nhỏ hơn số chính thức vì huyện đảo Hoàng Sa, Trường Sa được vẽ thành vùng riêng. Xem [`scripts/build-63.mjs`](scripts/build-63.mjs).
 - **Ghi nguồn:** dòng ghi chú mặc định dưới bản đồ đã ghi nguồn ranh giới theo yêu cầu của giấy phép CC BY-IGO. Bạn có thể sửa câu chữ nhưng nên giữ nguồn.
@@ -172,9 +179,11 @@ Góp ý hoặc báo lỗi: mở một [issue](https://github.com/Kieunhungtruong
 
 **Use it now:** **[portfolio.kieunhungtruong.com/demos/vietnam-map](https://portfolio.kieunhungtruong.com/demos/vietnam-map/?lang=en)**
 
-A free, in-browser tool for **publication-quality choropleth maps of Vietnam's provinces**: the **34 provinces and cities in force since 1 July 2025** or the **63 in force before it**, switched with one button, always drawn with the **Hoang Sa and Truong Sa archipelagos**. Your data never leaves your browser.
+A free, in-browser tool for **publication-quality choropleth maps of Vietnam's provinces**: the **34 provinces and cities in force since 1 July 2025** or the **63 in force before it**, switched with one button, always drawn with the **Hoang Sa and Truong Sa archipelagos**. Your data is processed on your own computer and never uploaded to a server.
 
 ![Interface](docs/img/en-01-overview.png)
+
+The layout follows a map viewer: the map in the middle and a rail of icons on each side; each icon opens its panel (click again or × to close). **Left rail (content):** Data, Zoom insets, Titles and legend, Export. **Right rail (styling):** Colours and classes, Borders, Labels. The top bar switches **34 / 63 provinces**, **VI / EN** and has **Download**. The buttons at the bottom right zoom the preview (so does the mouse wheel); this is for viewing only, downloads always contain the whole map.
 
 ### 1. Load your data
 
@@ -207,7 +216,7 @@ Small, crowded areas (the Red River Delta, Ho Chi Minh City) can be enlarged in 
 
 <p align="center"><img src="docs/img/en-07-inset-panel.png" width="32%" alt="Zoom inset panel"> <img src="docs/img/en-07-insets.png" width="62%" alt="63-province map with two insets"></p>
 
-Pick a ready-made area, or press **Draw an area on the map** and drag a rectangle (Esc cancels). Drag the frame by an empty spot to move it; set its width and title in the list. Labels inside it drag like any other. By default the main-map labels inside the area are hidden and a line joins the area to its frame. Insets are kept in every export format and remembered between visits.
+Pick a ready-made area, or press **Draw an area on the map** and select it like a screen snip: the map dims, you drag a rectangle (its size in km is shown), and on release the area lifts off and slides out as an inset (Esc cancels). Drag the frame by an empty spot to move it; set its width and title in the list. Labels inside it drag like any other. By default the main-map labels inside the area are hidden and a line joins the area to its frame. Insets are kept in every export format and remembered between visits.
 
 ### 3. Export
 
