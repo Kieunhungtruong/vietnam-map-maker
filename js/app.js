@@ -979,12 +979,7 @@
     d3.selectAll("#fmtSeg button").classed("on", function () { return this.dataset.v === S.set.fmt; })
       .on("click", function () { S.set.fmt = this.dataset.v; d3.selectAll("#fmtSeg button").classed("on", function () { return this.dataset.v === S.set.fmt; }); saveSettings(); updatePxInfo(); });
     d3.selectAll("#levelSeg button").on("click", function () { if (!this.disabled) setLevel(this.dataset.v); });
-    d3.selectAll("#uiLang button").on("click", function () {
-      S.ui = this.dataset.v;
-      const oldDefault = I18N[S.set.mapLang].noteDefault;
-      if (S.set.mapLang !== S.ui) { S.set.mapLang = S.ui; $("mapLang").value = S.ui; if (S.set.note === oldDefault) { S.set.note = tm("noteDefault"); $("note").value = S.set.note; } }
-      applyI18n(); saveSettings(); if (S.table) compute(); else render();
-    });
+    d3.selectAll("#uiLang button").on("click", function () { setUiLang(this.dataset.v); });
     d3.selectAll("#typeSeg button").on("click", function () { setType(this.dataset.v); if (this.dataset.v !== "paste") $("file").click(); });
     $("pickBtn").onclick = () => $("file").click();
     $("file").onchange = (e) => { const f = e.target.files[0]; if (f) readFile(f); e.target.value = ""; };
@@ -1018,6 +1013,17 @@
       saveSettings(); render();
     });
   }
+  function setUiLang(lang) {
+    if (lang !== "vi" && lang !== "en") return;
+    S.ui = lang;
+    const oldDefault = I18N[S.set.mapLang].noteDefault;
+    if (S.set.mapLang !== S.ui) {
+      S.set.mapLang = S.ui; $("mapLang").value = S.ui;
+      if (S.set.note == null || S.set.note === oldDefault) { S.set.note = tm("noteDefault"); $("note").value = S.set.note; }
+    }
+    applyI18n(); saveSettings();
+    if (S.table) compute(); else render();
+  }
   function setLevel(lv) {
     if (!LAYERS[lv]) return;
     S.level = lv;
@@ -1044,6 +1050,14 @@
     $("openFull").href = location.pathname + "?lang=" + S.ui;
     setLevel(S.level);
     if (q.get("demo") === "1") demoData();
+    // when embedded in a same-origin page with its own EN/VI switch, follow it
+    try {
+      const pd = window.parent !== window && window.parent.document;
+      if (pd) {
+        if (!q.get("lang") && /^(vi|en)$/.test(pd.documentElement.lang)) setUiLang(pd.documentElement.lang);
+        pd.addEventListener("langchange", (e) => setUiLang(e.detail));
+      }
+    } catch (e) { /* cross-origin parent: ignore */ }
     // screenshot helpers: ?sel=KEY selects a label, ?open=section ids to expand
     if (q.get("sel")) select(q.get("sel"));
   }
